@@ -76,13 +76,13 @@
         </label>
         <input type="text"
                id="student_id"
-               name="student_id"
-               class="form-input{% if form.student_id.errors %} border-red-600{% endif %}"
+               name="username"
+               class="form-input{% if form.username.errors %} border-red-600{% endif %}"
                maxlength="8"
                required
-               {% if form.student_id.value %}value="{{ form.student_id.value }}"{% endif %}>
-        {% if form.student_id.errors %}
-            {% for error in form.student_id.errors %}
+               {% if form.username.value %}value="{{ form.username.value }}"{% endif %}>
+        {% if form.username.errors %}
+            {% for error in form.username.errors %}
                 <div class="field-error">{{ error }}</div>
             {% endfor %}
         {% endif %}
@@ -94,12 +94,12 @@
         </label>
         <input type="text"
                id="fullname"
-               name="fullname"
-               class="form-input{% if form.fullname.errors %} border-red-600{% endif %}"
+               name="first_name"
+               class="form-input{% if form.first_name.errors %} border-red-600{% endif %}"
                required
-               {% if form.fullname.value %}value="{{ form.fullname.value }}"{% endif %}>
-        {% if form.fullname.errors %}
-            {% for error in form.fullname.errors %}
+               {% if form.first_name.value %}value="{{ form.first_name.value }}"{% endif %}>
+        {% if form.first_name.errors %}
+            {% for error in form.first_name.errors %}
                 <div class="field-error">{{ error }}</div>
             {% endfor %}
         {% endif %}
@@ -128,21 +128,13 @@
         </label>
         <select id="department"
                 name="department"
-                class="form-input{% if form.department.errors %} border-red-600{% endif %}"
+                class="form-input"
                 required>
             <option value="" selected disabled>Select Department</option>
             {% for dept in departments %}
-                <option value="{{ dept.departmentID }}"
-                    {% if form.department.value == dept.departmentID %}selected{% endif %}>
-                    {{ dept.departmentName }}
-                </option>
+                <option value="{{ dept.departmentID }}">{{ dept.departmentName }}</option>
             {% endfor %}
         </select>
-        {% if form.department.errors %}
-            {% for error in form.department.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
     </div>
 
     <div style="margin-bottom: 0.9rem;">
@@ -169,15 +161,15 @@
         <div class="password-container">
             <input type="password"
                    id="password"
-                   name="password"
-                   class="form-input{% if form.password.errors %} border-red-600{% endif %}"
+                   name="password1"
+                   class="form-input{% if form.password1.errors %} border-red-600{% endif %}"
                    required>
             <button type="button" class="password-toggle" onclick="togglePassword('password', 'eye-icon')">
                 <span class="material-symbols-outlined" id="eye-icon">visibility_off</span>
             </button>
         </div>
-        {% if form.password.errors %}
-            {% for error in form.password.errors %}
+        {% if form.password1.errors %}
+            {% for error in form.password1.errors %}
                 <div class="field-error">{{ error }}</div>
             {% endfor %}
         {% endif %}
@@ -190,15 +182,15 @@
         <div class="password-container">
             <input type="password"
                    id="confirm_password"
-                   name="confirm_password"
-                   class="form-input{% if form.confirm_password.errors %} border-red-600{% endif %}"
+                   name="password2"
+                   class="form-input{% if form.password2.errors %} border-red-600{% endif %}"
                    required>
             <button type="button" class="password-toggle" onclick="togglePassword('confirm_password', 'eye-icon-confirm')">
                 <span class="material-symbols-outlined" id="eye-icon-confirm">visibility_off</span>
             </button>
         </div>
-        {% if form.confirm_password.errors %}
-            {% for error in form.confirm_password.errors %}
+        {% if form.password2.errors %}
+            {% for error in form.password2.errors %}
                 <div class="field-error">{{ error }}</div>
             {% endfor %}
         {% endif %}
@@ -228,27 +220,6 @@
     document.addEventListener('DOMContentLoaded', function () {
         const departmentSelect = document.getElementById('department');
         const programSelect = document.getElementById('program');
-        const form = document.querySelector('form');
-        const password = document.getElementById('password');
-        const confirmPassword = document.getElementById('confirm_password');
-
-        form.addEventListener('submit', function (e) {
-            const errorDiv = document.getElementById('confirm-password-error');
-            if (password.value !== confirmPassword.value) {
-                e.preventDefault();
-                if (!errorDiv) {
-                    const errorMsg = document.createElement('div');
-                    errorMsg.id = 'confirm-password-error';
-                    errorMsg.classList.add('field-error');
-                    errorMsg.textContent = 'Passwords do not match.';
-                    confirmPassword.insertAdjacentElement('afterend', errorMsg);
-                } else {
-                    errorDiv.textContent = 'Passwords do not match.';
-                }
-            } else {
-                if (errorDiv) errorDiv.remove();
-            }
-        });
 
         departmentSelect.addEventListener('change', function () {
             const departmentId = this.value;

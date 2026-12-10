@@ -1,175 +1,63 @@
 import uuid
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
-from django.contrib.auth.models import User
-from django.contrib.auth.views import PasswordResetConfirmView
+
 from django.contrib import messages
-from django.contrib.admin.models import LogEntry, DELETION
-from django.contrib.contenttypes.models import ContentType
-from system.models import Student, StudentActivityLog, Program, Department
+from django.contrib.auth import login as auth_login
+from django.contrib.auth.models import User
+from django.contrib.auth.views import LoginView, PasswordResetConfirmView
+from django.db import transaction
 from django.http import JsonResponse
-from .forms import StudentLoginForm, RegisterForm
+from django.shortcuts import redirect, render
 
-def select_view(request):
-    return render(request, 'accounts/select.html')
-
-def login_student_view(request):
-    if request.user.is_authenticated and not request.user.is_staff:
-        if not request.user.username.startswith('guest_'):
-            return redirect('give_feedback')
-
-    if request.method == 'POST':
-        form = StudentLoginForm(request.POST)
-        if form.is_valid():
-            student_id = form.cleaned_data['student_id']
-            password = form.cleaned_data['password']
-            remember = request.POST.get('remember') == 'on'
-
-            user = authenticate(request, username=student_id, password=password)
-
-            if user and user.is_active and not user.is_staff:
-                auth_login(request, user)
-
-                try:
-                    student = Student.objects.get(studentID=user.username)
-                    StudentActivityLog.objects.create(
-                        student=student,
-                        activity_type='StudentLoggedIn'
-                    )
-                except Student.DoesNotExist:
-                    pass
-
-                if remember:
-                    request.session.set_expiry(60 * 60 * 24 * 30)
-                    request.session['remember_me'] = True
-                else:
-                    request.session.set_expiry(0)
-                    request.session['remember_me'] = False
-
-                request.session['show_login_toast'] = True
-
-                messages.success(
-                    request,
-                    f'Welcome, {user.first_name or user.username}!',
-                    extra_tags='login'
-                )
-                return redirect('give_feedback')
-            else:
-                messages.error(
-                    request,
-                    'Invalid student ID or password.',
-                    extra_tags='login'
-                )
-    else:
-        form = StudentLoginForm()
-
-    return render(request, 'accounts/login_student.html', {'form': form})
+from system.models import Department, Program, Student, StudentActivityLog, log_activity
+from .forms import RegisterForm, StudentLoginForm
 
 
+class StudentLoginView(LoginView):
+    template_name = "accounts/login_student.html"
+    form_class = StudentLoginForm
+    next_page = "give_feedback"
 
-
-def register_view(request):
-    if request.method == 'POST':
-        form = RegisterForm(request.POST)
-        if form.is_valid():
-            student_id = form.cleaned_data['student_id']
-            username = student_id
-            password = form.cleaned_data['password']
-            confirm_password = form.cleaned_data['confirm_password']
-            fullname = form.cleaned_data['fullname']
-            email = form.cleaned_data['email']
-            department_id = form.cleaned_data['department']
-            program_id = form.cleaned_data['program']
-
-            if password != confirm_password:
-                messages.error(request, 'Passwords do not match.')
-                return redirect('register')
-
-            if User.objects.filter(username=username).exists():
-                messages.error(request, 'Student ID already exists.')
-                return redirect('register')
-
-
-            try:
-                program = Program.objects.get(programID=program_id)
-                user = User.objects.create_user(
-                    username=username,
-                    password=password,
-                    first_name=fullname,
-                    email=email
-                )
-
-                student = Student.objects.create(
-                    studentID=student_id,
-                    studentName=fullname,
-                    program=program,
-                )
-
-                StudentActivityLog.objects.create(
-                    student=student,
-                    activity_type='AccountCreated'
-                )
-
-                messages.success(request, 'Student account created successfully! You can now login.')
-                return redirect('login_student')
-
-            except Program.DoesNotExist:
-                messages.error(request, 'Selected program does not exist.')
-                return redirect('register')
-
-            except Exception as e:
-                messages.error(request, f'Error creating account: {str(e)}')
-                return redirect('register')
-
-        else:
-            departments = Department.objects.all()
-            return render(request, 'accounts/register.html', {'form': form, 'departments': departments})
-
-    else:
-        departments = Department.objects.all()
-        form = RegisterForm()
-        return render(request, 'accounts/register.html', {'form': form, 'departments': departments})
-
-
-
-def logout_view(request):
-    if request.user.is_authenticated:
-        if request.user.is_staff:
-            LogEntry.objects.log_action(
-                user_id=request.user.pk,
-                content_type_id=ContentType.objects.get_for_model(User).pk,
-                object_id=request.user.pk,
-                object_repr=str(request.user),
-                action_flag=DELETION,
-                change_message="Admin logged out."
-            )
-        else:
-            try:
-                student = Student.objects.get(studentID=request.user.username)
-                StudentActivityLog.objects.create(
-                    student=student,
-                    activity_type='StudentLoggedOut'
-                )
-            except Student.DoesNotExist:
-                pass
-    
-    list(messages.get_messages(request))
-    auth_logout(request)
-    return redirect('select')
-
-
-def get_programs_by_department(request, department_id):
-    programs = Program.objects.filter(department_id=department_id).values('programID', 'programName')
-    return JsonResponse({'programs': list(programs)})
-
-class ResetConfirmView(PasswordResetConfirmView):
-    template_name = 'accounts/email/password_reset_confirm.html'
+    def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if user.is_authenticated and not user.is_staff and not user.username.startswith("guest_"):
+            return redirect("give_feedback")
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        student = Student.objects.filter(studentID=form.user.username).first()
-        if student:
-            StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')
+        user = form.get_user()
+        self.request.session.set_expiry(60 * 60 * 24 * 30 if form.cleaned_data["remember_me"] else 0)
+        messages.success(self.request, f"Welcome, {user.first_name or user.username}!", extra_tags="login")
+        return response
+
+
+def register_view(request):
+    form = RegisterForm(request.POST or None)
+    if form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            student = Student.objects.create(
+                studentID=user.username,
+                studentName=user.first_name,
+                program=form.cleaned_data["program"],
+            )
+            StudentActivityLog.objects.create(student=student, activity_type="AccountCreated")
+        messages.success(request, "Student account created successfully! You can now login.")
+        return redirect("login_student")
+    return render(request, "accounts/register.html", {"form": form, "departments": Department.objects.all()})
+
+
+def get_programs_by_department(request, department_id):
+    programs = Program.objects.filter(department_id=department_id).values("programID", "programName")
+    return JsonResponse({"programs": list(programs)})
+
+
+class ResetConfirmView(PasswordResetConfirmView):
+    template_name = "accounts/email/password_reset_confirm.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log_activity(form.user, "PasswordChanged")
         return response
 
 
@@ -179,10 +67,5 @@ def guest_login(request):
         password=None,
     )
     auth_login(request, guest_user)
-    messages.success(
-        request,
-        "You are now in Guest Mode.",
-        extra_tags='Guest Mode'
-    )
-    request.session["guest_notified"] = True
+    messages.success(request, "You are now in Guest Mode.", extra_tags="Guest Mode")
     return redirect("give_feedback")

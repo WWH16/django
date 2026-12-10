@@ -1,12 +1,13 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
+from django.views.generic import TemplateView
 from . import views
 
 urlpatterns = [
-    path('login_student/', views.login_student_view, name='login_student'),
+    path('login_student/', views.StudentLoginView.as_view(), name='login_student'),
     path('signup/', views.register_view, name='register'),
-    path('logout/', views.logout_view, name='logout'),
-    path('select/', views.select_view, name='select'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='select'), name='logout'),
+    path('select/', TemplateView.as_view(template_name='accounts/select.html'), name='select'),
 
     path('password_reset_form/', auth_views.PasswordResetView.as_view(
         template_name='accounts/email/password_reset_form.html',

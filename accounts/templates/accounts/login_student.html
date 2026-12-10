@@ -35,14 +35,14 @@
         <input 
             type="text" 
             id="student_id" 
-            name="student_id" 
-            class="form-input{% if form.student_id.errors %} border-red-600{% endif %}" 
+            name="username" 
+            class="form-input{% if form.username.errors %} border-red-600{% endif %}" 
             required
-            {% if form.student_id.value %}value="{{ form.student_id.value }}"{% endif %}
+            {% if form.username.value %}value="{{ form.username.value }}"{% endif %}
             autocomplete="username"
         >
-        {% if form.student_id.errors %}
-            {% for error in form.student_id.errors %}
+        {% if form.username.errors %}
+            {% for error in form.username.errors %}
                 <div class="field-error">{{ error }}</div>
             {% endfor %}
         {% endif %}

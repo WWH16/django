@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import admin, messages
@@ -9,11 +9,18 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.utils.timezone import localtime
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
-from system.models import Service, Student, StudentActivityLog, StudentFeedback
+from system.models import Service, Student, StudentActivityLog, StudentFeedback, log_activity
+from warehouse.models import WORDCLOUD_PATH
 
-student_required = login_required(login_url="login_student")
+from .forms import FeedbackForm, ProfileForm
+
+
+def student_required(view):
+    return never_cache(login_required(view, login_url="login_student"))
 
 
 @student_required
@@ -26,130 +33,60 @@ def my_feedback(request):
 
 @student_required
 def profile(request):
-    try:
-        student = Student.objects.get(studentID=request.user.username)
-        feedback_count = StudentFeedback.objects.filter(student=student).count()
-        user_email = request.user.email or student.email
-        context = {
-            'student': student,
-            'user': request.user,
-            'user_email': user_email,
-            'feedback_count': feedback_count,
-        }
-    except Student.DoesNotExist:
-        context = {
-            'student': None,
-            'user': request.user,
-            'user_email': request.user.email,
-            'feedback_count': 0,
-        }
-    return render(request, 'studentDashboard/profile.html', context)
+    student = Student.objects.filter(studentID=request.user.username).first()
+    return render(request, 'studentDashboard/profile.html', {
+        'student': student,
+        'user_email': request.user.email or getattr(student, 'email', ''),
+        'feedback_count': student.studentfeedback_set.count() if student else 0,
+    })
 
 
 @student_required
 def give_feedback(request):
-    services = Service.objects.all().order_by("serviceName")
-    student = None
     is_guest = request.user.username.startswith("guest_")
-    show_login_toast = request.session.pop("show_login_toast", False)
+    student = None if is_guest else Student.objects.filter(studentID=request.user.username).first()
+    form = FeedbackForm(request.POST or None)
 
-    if is_guest and not request.session.get("guest_notified", False):
-        messages.success(
-            request,
-            "You are now in Guest Mode.",
-            extra_tags='Guest Mode'
-        )
-        request.session["guest_notified"] = True
+    if form.is_valid():
+        anonymous = form.cleaned_data["anonymous"]
+        feedback = form.save(commit=False)
+        feedback.student = None if anonymous else student
+        feedback.guest_id = request.user.username if is_guest or anonymous else None
+        feedback.save()
+        if feedback.student:
+            StudentActivityLog.objects.create(student=student, activity_type="StudentProvidedFeedback")
+        messages.success(request, "Thank you for your feedback!")
+        return redirect("give_feedback")
 
-    if not is_guest:
-        student = Student.objects.filter(studentID=request.user.username).first()
-
-    if request.method == "POST":
-        service_id = request.POST.get("service")
-        feedback_text = request.POST.get("feedback")
-        is_anonymous = request.POST.get("anonymous") == "on"
-
-        if not service_id or not feedback_text:
-            messages.error(request, "Please fill in all required fields.")
-            return render(request, "studentDashboard/feedback_form.html", {
-                "services": services,
-                "student": student,
-                "show_login_toast": show_login_toast,
-            })
-
-        try:
-            StudentFeedback.objects.create(
-                student=student if student and not is_anonymous else None,
-                guest_id=request.user.username if is_guest or is_anonymous else None,
-                service=Service.objects.get(pk=service_id),
-                comments=feedback_text,
-            )
-
-            if student and not is_anonymous:
-                StudentActivityLog.objects.create(student=student, activity_type="StudentProvidedFeedback")
-
-            messages.success(request, "Thank you for your feedback!")
-            return redirect("give_feedback")
-
-        except Service.DoesNotExist:
-            messages.error(request, "Selected service does not exist.")
-        except Exception as e:
-            messages.error(request, f"Error submitting feedback: {str(e)}")
+    if form.errors:
+        messages.error(request, "Please fill in all required fields.")
 
     return render(request, "studentDashboard/feedback_form.html", {
-        "services": services,
-        "student": student,
-        "is_guest": is_guest,
-        "show_login_toast": show_login_toast,
+        "services": Service.objects.order_by("serviceName"),
     })
 
 
 @login_required
+@require_POST
 def edit_student_profile(request):
-    if request.method != 'POST':
-        return redirect('profile')
-
-    user = request.user
-    posted_first = (request.POST.get('first_name') or request.POST.get('fullname') or "").strip()
-    posted_email = (request.POST.get('email') or "").strip()
-
-    changes = []
-    if posted_first and posted_first != (user.first_name or ""):
-        user.first_name = posted_first
-        changes.append("name")
-    if posted_email and posted_email != (user.email or ""):
-        user.email = posted_email
-        changes.append("email")
-
-    if changes:
-        user.save()
-        try:
-            student = Student.objects.get(studentID=user.username)
-            if "name" in changes:
-                student.studentName = user.first_name
-            if "email" in changes:
-                student.email = user.email
-            student.save()
-            StudentActivityLog.objects.create(student=student, activity_type='ProfileUpdated')
-        except Student.DoesNotExist:
-            pass
-        messages.success(request, f"Profile updated: {', '.join(changes)}.")
-    else:
+    form = ProfileForm(request.POST, instance=request.user)
+    if not form.is_valid():
+        messages.error(request, "Please enter a valid name and email.")
+    elif not form.has_changed():
         messages.info(request, "No changes to update.")
-    return redirect('profile')
+    else:
+        user = form.save()
+        columns = {"first_name": "studentName", "email": "email"}
+        Student.objects.filter(studentID=user.username).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
+        log_activity(user, "ProfileUpdated")
+        messages.success(request, "Profile updated.")
+    return redirect("profile")
 
 
 @staff_member_required
 def admin_osas_services(request):
-    wc_folder = os.path.join(settings.MEDIA_ROOT, "wordclouds")
-    latest_wc = None
-
-    if os.path.exists(wc_folder):
-        files = [f for f in os.listdir(wc_folder) if f.startswith("feedback_wordcloud")]
-        if files:
-            latest_wc = max(files, key=lambda f: os.path.getctime(os.path.join(wc_folder, f)))
-
-    wc_url = os.path.join(settings.MEDIA_URL, "wordclouds", latest_wc).replace("\\", "/") if latest_wc else None
+    wordcloud = Path(settings.MEDIA_ROOT, WORDCLOUD_PATH)
+    wc_url = f"{settings.MEDIA_URL}{WORDCLOUD_PATH}?v={int(wordcloud.stat().st_mtime)}" if wordcloud.exists() else None
 
     last_task = TaskResult.objects.filter(
         task_name__icontains='Process_all_Data',
@@ -173,9 +110,7 @@ def change_password(request):
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
-            student = Student.objects.filter(studentID=user.username).first()
-            if student:
-                StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')
+            log_activity(user, 'PasswordChanged')
             messages.success(request, 'Your password was changed successfully.')
             return redirect('profile')
         for errors in form.errors.values():

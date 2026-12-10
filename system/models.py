@@ -1,5 +1,6 @@
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.db import models
-from datetime import datetime
+from django.dispatch import receiver
 from django.utils import timezone
 
 class Service(models.Model):
@@ -77,3 +78,21 @@ class StudentActivityLog(models.Model):
 
     def __str__(self):
         return f"Student {self.student} {str(self.activity_type).lower()} at {self.timestamp}"
+
+
+def log_activity(user, activity_type):
+    if user is None:
+        return
+    student = Student.objects.filter(studentID=user.username).first()
+    if student:
+        StudentActivityLog.objects.create(student=student, activity_type=activity_type)
+
+
+@receiver(user_logged_in)
+def log_login(sender, user, **kwargs):
+    log_activity(user, "StudentLoggedIn")
+
+
+@receiver(user_logged_out)
+def log_logout(sender, user, **kwargs):
+    log_activity(user, "StudentLoggedOut")

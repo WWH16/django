@@ -181,12 +181,4 @@
   </div>
 </div>
 
-{% if open_change_password_modal %}
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    var el = document.getElementById('changePasswordModal');
-    if (el && typeof bootstrap !== 'undefined') { new bootstrap.Modal(el).show(); }
-  });
-</script>
-{% endif %}
 {% endblock %}
