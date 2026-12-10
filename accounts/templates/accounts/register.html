@@ -123,29 +123,22 @@
     </div>
 
     <div style="margin-bottom: 0.9rem;">
-        <label for="department" class="form-label">
-            Department <span class="form-required">*</span>
-        </label>
-        <select id="department"
-                name="department"
-                class="form-input"
-                required>
-            <option value="" selected disabled>Select Department</option>
-            {% for dept in departments %}
-                <option value="{{ dept.departmentID }}">{{ dept.departmentName }}</option>
-            {% endfor %}
-        </select>
-    </div>
-
-    <div style="margin-bottom: 0.9rem;">
         <label for="program" class="form-label">
             Program <span class="form-required">*</span>
         </label>
         <select id="program"
                 name="program"
                 class="form-input{% if form.program.errors %} border-red-600{% endif %}"
-                required disabled>
-            <option value="" selected disabled>Select Program</option>
+                required>
+            <option value="" disabled{% if not form.program.value %} selected{% endif %}>Select Program</option>
+            {% regroup programs by department.departmentName as departments %}
+            {% for department in departments %}
+                <optgroup label="{{ department.grouper }}">
+                    {% for program in department.list %}
+                        <option value="{{ program.programID }}"{% if form.program.value|stringformat:"s" == program.programID|stringformat:"s" %} selected{% endif %}>{{ program.programName }}</option>
+                    {% endfor %}
+                </optgroup>
+            {% endfor %}
         </select>
         {% if form.program.errors %}
             {% for error in form.program.errors %}
@@ -217,39 +210,6 @@
 
 {% block extra_js %}
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const departmentSelect = document.getElementById('department');
-        const programSelect = document.getElementById('program');
-
-        departmentSelect.addEventListener('change', function () {
-            const departmentId = this.value;
-            programSelect.innerHTML = '<option value="" selected disabled>Select Program</option>';
-            programSelect.disabled = true;
-            if (departmentId) {
-                programSelect.innerHTML = '<option value="" selected disabled>Loading programs...</option>';
-                fetch(`/accounts/get-programs/${departmentId}/`)
-                    .then(response => response.json())
-                    .then(data => {
-                        programSelect.innerHTML = '<option value="" selected disabled>Select Program</option>';
-                        if (data.programs && data.programs.length > 0) {
-                            data.programs.forEach(program => {
-                                const option = document.createElement('option');
-                                option.value = program.programID;
-                                option.textContent = program.programName;
-                                programSelect.appendChild(option);
-                            });
-                            programSelect.disabled = false;
-                        } else {
-                            programSelect.innerHTML = '<option value="" selected disabled>No programs available</option>';
-                        }
-                    })
-                    .catch(error => {
-                        programSelect.innerHTML = '<option value="" selected disabled>Error loading programs</option>';
-                    });
-            }
-        });
-    });
-
     function togglePassword(inputId, iconId) {
         const passwordField = document.getElementById(inputId);
         const eyeIcon = document.getElementById(iconId);

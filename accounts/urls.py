@@ -24,6 +24,5 @@ urlpatterns = [
         template_name='accounts/email/password_reset_complete.html',
     ), name='password_reset_complete'),
 
-    path('get-programs/<int:department_id>/', views.get_programs_by_department, name='get_programs_by_department'),
     path("guest-login/", views.guest_login, name="guest_login"),
 ]
