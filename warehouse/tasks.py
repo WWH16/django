@@ -3,7 +3,7 @@ from pathlib import Path
 from celery import shared_task
 from celery.utils.log import get_task_logger
 from django.conf import settings
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef
 from joblib import load
 from wordcloud import WordCloud
 
@@ -37,8 +37,8 @@ def sync_students_task():
 
 
 def run_feedback_to_warehouse_task():
-    processed = FactFeedback.objects.exclude(comments=None).values("comments")
-    new_feedbacks = list(StudentFeedback.objects.exclude(comments__in=processed).select_related("service"))
+    loaded = FactFeedback.objects.filter(comments=OuterRef("comments"), timestamp=OuterRef("timestamp"))
+    new_feedbacks = list(StudentFeedback.objects.filter(~Exists(loaded)).select_related("service"))
     if not new_feedbacks:
         return 0
 

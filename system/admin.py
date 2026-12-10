@@ -10,7 +10,10 @@ from import_export.admin import ImportExportModelAdmin
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
 
-from .models import Service, Sentiment, Student, StudentFeedback, StudentActivityLog, Department, Program
+from .models import (
+    SEMESTER_MONTHS, Department, Program, Sentiment, Service, Student, StudentActivityLog, StudentFeedback,
+    in_semester,
+)
 
 from warehouse.models import FactFeedback
 from .resources import (
@@ -25,32 +28,16 @@ admin.site.unregister(Group)
 
 
 
-from datetime import date
-
 class SemesterFilter(admin.SimpleListFilter):
     title = 'Semester'
     parameter_name = 'semester'
 
     def lookups(self, request, model_admin):
-        return (
-            ('1st', '1st Semester'),
-            ('2nd', '2nd Semester'),
-        )
+        return (('1', '1st Semester'), ('2', '2nd Semester'))
 
     def queryset(self, request, queryset):
-        
-        current_year = date.today().year
-
-        if self.value() == '1st':
-            start = date(current_year, 9, 1)
-            end = date(current_year, 12, 31)
-            return queryset.filter(timestamp__gte=start, timestamp__lte=end)
-
-        if self.value() == '2nd':
-            start = date(current_year, 1, 1)
-            end = date(current_year, 5, 31)
-            return queryset.filter(timestamp__gte=start, timestamp__lte=end)
-
+        if self.value() in SEMESTER_MONTHS:
+            return in_semester(queryset, self.value())
         return queryset
 
 @admin.register(Service)
@@ -89,7 +76,8 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentFeedbackResource
     list_display = ('comments', 'service', 'timestamp')
     search_fields = ('student__studentName', 'service__serviceName')
-    list_filter = ('service', 'sentiment', SemesterFilter) 
+    list_filter = ('service', 'sentiment', SemesterFilter)
+    date_hierarchy = 'timestamp'
     import_form_class = ImportForm
     export_form_class = ExportForm
 
@@ -99,6 +87,7 @@ class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = FactFeedbackResource
     list_display = ('service', 'comments', 'sentiment', 'timestamp')
     list_filter = ('service', 'sentiment', SemesterFilter)
+    date_hierarchy = 'timestamp'
     import_form_class = ImportForm
     export_form_class = ExportForm
 
