@@ -270,20 +270,20 @@
       <ul class="sidebar-nav flex-column mb-3">
         {% if user.is_authenticated and user.username|slice:":6" != "guest_" %}
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}">
+          <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}" data-title="Profile">
             <i class="material-symbols-outlined">person</i>
             <span class="sidebar-text">Profile</span>
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'my_feedback' %}active{% endif %}" href="{% url 'my_feedback' %}">
+          <a class="nav-link {% if request.resolver_match.url_name == 'my_feedback' %}active{% endif %}" href="{% url 'my_feedback' %}" data-title="My Feedback">
             <i class="material-symbols-outlined">forum</i>
             <span class="sidebar-text">My Feedback</span>
           </a>
         </li>
         {% endif %}
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'give_feedback' %}active{% endif %}" href="{% url 'give_feedback' %}">
+          <a class="nav-link {% if request.resolver_match.url_name == 'give_feedback' %}active{% endif %}" href="{% url 'give_feedback' %}" data-title="Give Feedback">
             <i class="material-symbols-outlined">edit</i>
             <span class="sidebar-text">Give Feedback</span>
           </a>
@@ -292,7 +292,7 @@
           <div style="height:1px; border-top:2px dashed #d4f3e3; opacity:0.1; margin:1.5rem 0 1rem 0; border-radius:2px;"></div>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="#" id="logout-link">
+          <a class="nav-link" href="#" id="logout-link" data-title="Logout">
             <i class="material-symbols-outlined">logout</i>
             <span class="sidebar-text">Logout</span>
           </a>
@@ -317,17 +317,6 @@
                   <div class="feedback-card-subtitle">It only takes a minute, but it helps us a lot.</div>
                 </div>
               </div>
-
-              {% if messages %}
-              {% for message in messages %}
-              {% if 'login' not in message.tags and 'success' not in message.tags %}
-              <div class="alert alert-{% if 'error' in message.tags %}danger{% else %}info{% endif %} alert-dismissible fade show mb-3" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-              </div>
-              {% endif %}
-              {% endfor %}
-              {% endif %}
 
               <div style="position: relative;">
                 <form method="post" action="" id="feedbackForm">
@@ -397,55 +386,6 @@
           }
         });
       });
-
-      const currentPath = window.location.pathname;
-      const sidebarLinks = document.querySelectorAll('.sidebar .nav-link');
-      sidebarLinks.forEach(link => {
-        const href = link.getAttribute('href');
-        if (href && currentPath === href) {
-          link.classList.add('active');
-        }
-      });
-
-      const sidebarToggle = document.getElementById('sidebarToggleBtn');
-      const sidebar = document.getElementById('studentSidebar');
-      const sidebarBackdrop = document.getElementById('sidebarBackdrop');
-
-      function isMobile() { return window.innerWidth <= 768; }
-
-      function openSidebar() {
-        sidebar.classList.add('open');
-        sidebarToggle.classList.add('active');
-        if (isMobile()) sidebarBackdrop.style.display = 'block';
-      }
-
-      function closeSidebar() {
-        sidebar.classList.remove('open');
-        sidebarToggle.classList.remove('active');
-        if (isMobile()) sidebarBackdrop.style.display = 'none';
-      }
-
-      sidebarToggle.addEventListener('click', function () {
-        sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
-      });
-
-      sidebarBackdrop.addEventListener('click', closeSidebar);
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && sidebar.classList.contains('open') && isMobile()) closeSidebar();
-      });
-
-      window.addEventListener('resize', function () {
-        if (!isMobile()) sidebarBackdrop.style.display = 'none';
-      });
-
-      if (history.length === 1) history.pushState({ dashboard: true }, '', location.href);
-      history.pushState({ preventBack: true }, '', location.href);
-      window.addEventListener('popstate', function () {
-        const logoutBtn = document.querySelector('a.nav-link[href="#"]');
-        if (logoutBtn) logoutBtn.click();
-        history.pushState({ preventBack: true }, '', location.href);
-      });
     });
   </script>
 
@@ -477,7 +417,7 @@
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       Swal.fire({
-        title: "{{ message.extra_tags|default:'Success'|escapejs }}",
+        title: "{{ message.extra_tags|default:message.level_tag|capfirst|escapejs }}",
         text: "{{ message|escapejs }}",
         icon: "{% if 'error' in message.tags %}error{% elif 'success' in message.tags %}success{% elif 'warning' in message.tags %}warning{% elif 'info' in message.tags %}info{% else %}question{% endif %}",
         confirmButtonColor: '#006600',

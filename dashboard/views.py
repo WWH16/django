@@ -9,6 +9,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.utils.timezone import localtime
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
@@ -17,7 +18,9 @@ from warehouse.models import WORDCLOUD_PATH
 
 from .forms import FeedbackForm, ProfileForm
 
-student_required = login_required(login_url="login_student")
+
+def student_required(view):
+    return never_cache(login_required(view, login_url="login_student"))
 
 
 @student_required

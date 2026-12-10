@@ -4,8 +4,6 @@
   let osasPieChart, osasBarChart;
   let baselineData = null;
   let isBaselineLoading = false;
-  let chartData = null;
-  let chartRange = { key: 'all', start: null, end: null };
 
   let currentFilters = {
     year: 'all',
@@ -35,7 +33,6 @@
       }
 
       const requestUrl = apiUrl + '?' + queryParams.toString();
-      console.log('OSAS Filter API Request:', requestUrl);
 
       const response = await fetch(requestUrl, {
         method: 'GET',
@@ -50,17 +47,8 @@
       }
 
       const data = await response.json();
-      console.log('OSAS Filter API Response:', data);
 
-      cachedFilteredData = {
-        ...data,
-        _filterMeta: {
-          year: selectedYear,
-          semester: selectedSemester,
-          timestamp: new Date().toISOString(),
-          apiUrl: requestUrl
-        }
-      };
+      cachedFilteredData = data;
 
       return data;
 
@@ -70,41 +58,8 @@
     }
   }
 
-  const RECENT_FEEDBACK_URL = '/api/recent-osas-feedback/?limit=5';
-
   function detectDarkMode() {
-    const html = document.documentElement;
-    const body = document.body;
-
-    if (html.classList.contains('dark') ||
-      html.classList.contains('dark-mode') ||
-      body.classList.contains('dark') ||
-      body.classList.contains('dark-mode')) {
-      return true;
-    }
-
-    if (html.getAttribute('data-theme') === 'dark' ||
-      html.getAttribute('data-bs-theme') === 'dark' ||
-      body.getAttribute('data-theme') === 'dark' ||
-      body.getAttribute('data-bs-theme') === 'dark') {
-      return true;
-    }
-
-    const htmlBg = window.getComputedStyle(html).backgroundColor;
-    const bodyBg = window.getComputedStyle(body).backgroundColor;
-
-    const isDarkBackground = (bgColor) => {
-      if (!bgColor || bgColor === 'transparent' || bgColor === 'rgba(0, 0, 0, 0)') return false;
-      const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
-      if (match) {
-        const [, r, g, b] = match.map(Number);
-        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        return luminance < 0.5;
-      }
-      return false;
-    };
-
-    return isDarkBackground(bodyBg) || isDarkBackground(htmlBg);
+    return document.documentElement.classList.contains('dark');
   }
 
   function getChartColors() {
@@ -141,40 +96,17 @@
     const totalDescEl = document.getElementById('osas-total-description');
     if (!totalDescEl) return;
 
-    let description = '';
-    if (currentFilters.year === 'all' && currentFilters.semester === 'all') {
-      description = 'All Time';
-    } else if (currentFilters.year !== 'all' && currentFilters.semester === 'all') {
-      description = currentFilters.year;
-    } else if (currentFilters.year === 'all' && currentFilters.semester !== 'all') {
-      const semesterText = currentFilters.semester === '1' ? '1st' : currentFilters.semester === '2' ? '2nd' : `${currentFilters.semester}th`;
-      description = `${semesterText} Semester`;
-    } else if (currentFilters.year !== 'all' && currentFilters.semester !== 'all') {
-      const semesterText = currentFilters.semester === '1' ? '1st' : currentFilters.semester === '2' ? '2nd' : `${currentFilters.semester}th`;
+    const semesterText = { '1': '1st', '2': '2nd' }[currentFilters.semester];
+    let description = 'All Time';
+    if (currentFilters.year !== 'all' && semesterText) {
       description = `${currentFilters.year}, ${semesterText} Semester`;
+    } else if (currentFilters.year !== 'all') {
+      description = currentFilters.year;
+    } else if (semesterText) {
+      description = `${semesterText} Semester`;
     }
 
     totalDescEl.textContent = description;
-  }
-
-  function setChartRangeLabel() {
-    const el = document.getElementById('active-range-label');
-    if (!el) return;
-    switch (chartRange.key) {
-      case '7d': el.textContent = '· Last 7 Days'; break;
-      case '30d': el.textContent = '· Last 30 Days'; break;
-      case 'this_month': el.textContent = '· This Month'; break;
-      case '6m': el.textContent = '· Last 6 Months'; break;
-      case '1y': el.textContent = '· Last Year'; break;
-      default: el.textContent = '· All Time';
-    }
-  }
-
-  function markActiveChartMenu(key) {
-    document.querySelectorAll('.osas-range').forEach(a => {
-      const k = a.getAttribute('data-range') || 'all';
-      a.classList.toggle('active', k === key);
-    });
   }
 
   function updateOsasCards(responseData) {
@@ -182,8 +114,6 @@
       console.error('No response data received');
       return;
     }
-
-    console.log('updateOsasCards received:', responseData);
 
     let totalPositive = 0;
     let totalNeutral = 0;
@@ -207,8 +137,6 @@
         grandTotal += (p + n + neg);
       });
     }
-
-    console.log('Calculated totals:', { totalPositive, totalNeutral, totalNegative, grandTotal });
 
     const elements = {
       positive: document.getElementById('osas-positive-count'),
@@ -566,12 +494,9 @@ async function applyCurrentFilters() {
     currentFilters.year = activeYear;
     currentFilters.semester = activeSemester;
 
-    console.log('Applying OSAS filters:', currentFilters);
-
     let data;
 
     if (activeYear === 'all' && activeSemester === 'all') {
-      console.log('Using baseline API for All Time view');
       const response = await fetch(buildBaselineApiUrl(), {
         headers: { 'Accept': 'application/json' }
       });
@@ -680,15 +605,12 @@ async function fetchRecentFeedback() {
       url.searchParams.set('semester', currentFilters.semester);
     }
 
-    console.log('Fetching recent feedback with URL:', url.toString());
-
     const response = await fetch(url.toString(), {
       headers: { 'Accept': 'application/json' }
     });
     
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    console.log('Recent feedback received:', data);
     renderRecentFeedback(data);
   } catch (err) {
     console.error('Failed to load recent feedback:', err);
@@ -748,26 +670,13 @@ async function fetchRecentFeedback() {
   }
 
   function createRecommendationCard(type, label, message, color, extraClass = '') {
-    const rgbaBackground = hexToRgba(color, 0.08);
     return `
       <div class="p-3 rounded-default border-start${extraClass}" 
-           style="border-left: 8px solid ${color}; background: ${rgbaBackground};">
+           style="border-left: 8px solid ${color}; background: color-mix(in srgb, ${color} 8%, transparent);">
         <strong style="color: ${color};">${label}:</strong>
         ${message}
       </div>
     `;
-  }
-
-  function hexToRgba(hex, alpha) {
-    hex = hex.replace('#', '');
-    if (hex.length === 3) {
-      hex = hex.split('').map(c => c + c).join('');
-    }
-    if (hex.length !== 6) return `rgba(0,0,0,${alpha})`;
-    const r = parseInt(hex.substr(0, 2), 16);
-    const g = parseInt(hex.substr(2, 2), 16);
-    const b = parseInt(hex.substr(4, 2), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
   function generateOSASRecommendations(services) {
@@ -959,40 +868,15 @@ async function fetchRecentFeedback() {
   function observeThemeChanges() {
     let previousTheme = detectDarkMode();
 
-    const observer = new MutationObserver((mutations) => {
-      let shouldRerender = false;
-
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' &&
-          (mutation.attributeName === 'class' ||
-            mutation.attributeName === 'data-theme' ||
-            mutation.attributeName === 'data-bs-theme')) {
-
-          const currentTheme = detectDarkMode();
-          if (currentTheme !== previousTheme) {
-            shouldRerender = true;
-            previousTheme = currentTheme;
-          }
-        }
-      });
-
-      if (shouldRerender) {
-        setTimeout(() => {
-          if (baselineData) renderCharts(baselineData);
-          if (chartData) renderCharts(chartData);
-          if (cachedFilteredData) renderCharts(cachedFilteredData);
-        }, 100);
-      }
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'data-bs-theme']
-    });
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ['class', 'data-theme', 'data-bs-theme']
-    });
+    new MutationObserver(() => {
+      const currentTheme = detectDarkMode();
+      if (currentTheme === previousTheme) return;
+      previousTheme = currentTheme;
+      setTimeout(() => {
+        if (baselineData) renderCharts(baselineData);
+        if (cachedFilteredData) renderCharts(cachedFilteredData);
+      }, 100);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   function initializeEventHandlers() {
@@ -1058,30 +942,6 @@ async function fetchRecentFeedback() {
       applyFiltersBtn.addEventListener('click', function () {
         applyCurrentFilters();
         hideDrawer();
-      });
-    }
-
-    document.querySelectorAll('.osas-range').forEach(a => {
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        const key = e.currentTarget.getAttribute('data-range') || 'all';
-        applyChartRange(key);
-      });
-    });
-
-    const exportDataItem = document.getElementById('osas-export-data');
-    if (exportDataItem) {
-      exportDataItem.addEventListener('click', async (e) => {
-        e.preventDefault();
-        await exportFilteredOsasData();
-      });
-    }
-
-    const genReportItem = document.getElementById('osas-generate-report');
-    if (genReportItem) {
-      genReportItem.addEventListener('click', async (e) => {
-        e.preventDefault();
-        await exportFilteredOsasData();
       });
     }
   }
@@ -1172,17 +1032,10 @@ async function fetchRecentFeedback() {
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    console.log('OSAS Dashboard initializing...');
-
     observeThemeChanges();
     initializeEventHandlers();
-    setChartRangeLabel();
-    markActiveChartMenu('all');
-
     fetchBaselineThenRender();
     fetchRecentFeedback();
-
-    console.log('OSAS Dashboard initialized successfully');
   });
 
 })();
