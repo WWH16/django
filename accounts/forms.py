@@ -1,31 +1,36 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UsernameField
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
-class StudentLoginForm(forms.Form):
-    student_id = forms.CharField(
-        max_length=20,
-        required=True,
-        widget=forms.TextInput(attrs={
-            'class': 'form-control',
-            'id': 'student_id',
-        })
-    )
-    password = forms.CharField(
-        required=True,
-        widget=forms.PasswordInput(attrs={
-            'class': 'form-control',
-            'id': 'password',
-        })
-    )
+from system.models import Program
+
+
+class StudentLoginForm(AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "invalid_login": "Invalid student ID or password.",
+    }
+    remember_me = forms.BooleanField(required=False)
     captcha = ReCaptchaField(widget=ReCaptchaV3)
 
-class RegisterForm(forms.Form):
-    student_id = forms.CharField(max_length=8)
-    fullname = forms.CharField(max_length=150)
+    def clean(self):
+        if self.has_error("captcha"):
+            return self.cleaned_data
+        return super().clean()
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if user.is_staff:
+            raise self.get_invalid_login_error()
+
+
+class RegisterForm(UserCreationForm):
+    username = UsernameField(max_length=8)
+    first_name = forms.CharField(max_length=150)
     email = forms.EmailField()
-    department = forms.CharField()
-    program = forms.CharField()
-    password = forms.CharField(widget=forms.PasswordInput)
-    confirm_password = forms.CharField(widget=forms.PasswordInput)
+    program = forms.ModelChoiceField(queryset=Program.objects.all())
     captcha = ReCaptchaField(widget=ReCaptchaV3)
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username", "first_name", "email")

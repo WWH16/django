@@ -11,7 +11,7 @@ from django.template.response import TemplateResponse
 from django.utils.timezone import localtime
 from django_celery_results.models import TaskResult
 
-from system.models import Service, Student, StudentActivityLog, StudentFeedback
+from system.models import Service, Student, StudentActivityLog, StudentFeedback, log_activity
 
 student_required = login_required(login_url="login_student")
 
@@ -51,15 +51,6 @@ def give_feedback(request):
     services = Service.objects.all().order_by("serviceName")
     student = None
     is_guest = request.user.username.startswith("guest_")
-    show_login_toast = request.session.pop("show_login_toast", False)
-
-    if is_guest and not request.session.get("guest_notified", False):
-        messages.success(
-            request,
-            "You are now in Guest Mode.",
-            extra_tags='Guest Mode'
-        )
-        request.session["guest_notified"] = True
 
     if not is_guest:
         student = Student.objects.filter(studentID=request.user.username).first()
@@ -74,7 +65,6 @@ def give_feedback(request):
             return render(request, "studentDashboard/feedback_form.html", {
                 "services": services,
                 "student": student,
-                "show_login_toast": show_login_toast,
             })
 
         try:
@@ -100,7 +90,6 @@ def give_feedback(request):
         "services": services,
         "student": student,
         "is_guest": is_guest,
-        "show_login_toast": show_login_toast,
     })
 
 
@@ -173,9 +162,7 @@ def change_password(request):
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
-            student = Student.objects.filter(studentID=user.username).first()
-            if student:
-                StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')
+            log_activity(user, 'PasswordChanged')
             messages.success(request, 'Your password was changed successfully.')
             return redirect('profile')
         for errors in form.errors.values():
