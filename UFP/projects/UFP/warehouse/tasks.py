@@ -8,15 +8,10 @@ import os
 from joblib import load
 from wordcloud import WordCloud
 
-# -------------------------
-# 0️⃣ Load local SVM + TFIDF pipeline
-# Its "preprocess" step (warehouse.text_preprocessor.TextPreprocessor, stopwords included) cleans the text.
-# -------------------------
 MODEL_PATH = os.path.join(settings.BASE_DIR, "warehouse", "model", "sentiment_pipeline.pkl")
 svm_pipeline = load(MODEL_PATH)
 print(f"SVM + TFIDF pipeline loaded from {MODEL_PATH}")
 
-# Map model predictions to labels
 SENTIMENT_LABELS = {
     1: "Positive",
     2: "Neutral",
@@ -33,9 +28,6 @@ def get_sentiment_label(text):
         return "Unknown"
 
 
-# -------------------------
-# 1️⃣ Sync new students
-# -------------------------
 def sync_students_task():
     existing_ids = set(DimStudent.objects.values_list('student_id', flat=True))
     new_students = Student.objects.exclude(studentID__in=existing_ids)
@@ -59,9 +51,6 @@ def sync_students_task():
 
     return f"Synced {len(dim_students)} new students."
 
-# -------------------------
-# 2️⃣ Process Student Feedback
-# -------------------------
 def run_feedback_to_warehouse_task():
     processed_comments = set(FactFeedback.objects.values_list('comments', flat=True))
     new_feedbacks = StudentFeedback.objects.exclude(comments__in=processed_comments)
@@ -99,9 +88,6 @@ def run_feedback_to_warehouse_task():
 
     return f"Processed {len(feedback_objs)} feedback entries into warehouse."
 
-# -------------------------
-# 3️⃣ Chain tasks
-# -------------------------
 @shared_task
 def Process_all_Data(*args, **kwargs):
     student_result = sync_students_task()
@@ -110,7 +96,6 @@ def Process_all_Data(*args, **kwargs):
     feedback_result = run_feedback_to_warehouse_task()
     print(feedback_result)
 
-    # Regenerate the WordCloud only when there is new feedback
     if "No new feedback" not in feedback_result:
         generate_feedback_wordcloud_task.delay()
         print("WordCloud generation task dispatched.")
@@ -120,9 +105,6 @@ def Process_all_Data(*args, **kwargs):
     return "Sync + feedback + wordclouds processed."
 
 
-# -------------------------
-# 4️⃣ WordCloud tasks
-# -------------------------
 def generate_wordcloud(text_list, filename):
     if not text_list:
         return None

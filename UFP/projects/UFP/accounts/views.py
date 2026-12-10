@@ -13,9 +13,7 @@ from .forms import StudentLoginForm, RegisterForm
 def select_view(request):
     return render(request, 'accounts/select.html')
 
-# Student Login
 def login_student_view(request):
-    # 🔹 If already authenticated (and NOT a guest), redirect to dashboard
     if request.user.is_authenticated and not request.user.is_staff:
         if not request.user.username.startswith('guest_'):
             return redirect('give_feedback')
@@ -32,7 +30,6 @@ def login_student_view(request):
             if user and user.is_active and not user.is_staff:
                 auth_login(request, user)
 
-                # 🔹 Log student login activity
                 try:
                     student = Student.objects.get(studentID=user.username)
                     StudentActivityLog.objects.create(
@@ -42,15 +39,14 @@ def login_student_view(request):
                 except Student.DoesNotExist:
                     pass
 
-                # 🔹 Handle Remember Me session
                 if remember:
-                    request.session.set_expiry(60 * 60 * 24 * 30)  # 30 days
+                    request.session.set_expiry(60 * 60 * 24 * 30)
                     request.session['remember_me'] = True
                 else:
-                    request.session.set_expiry(0)  # Until browser closes
+                    request.session.set_expiry(0)
                     request.session['remember_me'] = False
 
-                request.session['show_login_toast'] = True  # <--- Set this flag
+                request.session['show_login_toast'] = True
 
                 messages.success(
                     request,
@@ -72,7 +68,6 @@ def login_student_view(request):
 
 
 
-# Registration (for students only)
 def register_view(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -86,7 +81,6 @@ def register_view(request):
             department_id = form.cleaned_data['department']
             program_id = form.cleaned_data['program']
 
-            # Password requirements validation
             if password != confirm_password:
                 messages.error(request, 'Passwords do not match.')
                 return redirect('register')
@@ -95,9 +89,7 @@ def register_view(request):
                 messages.error(request, 'Student ID already exists.')
                 return redirect('register')
 
-            # Other validations (email, student id format, etc.) here...
 
-            # If all valid, create user and student
             try:
                 program = Program.objects.get(programID=program_id)
                 user = User.objects.create_user(
@@ -140,11 +132,9 @@ def register_view(request):
 
 
 
-# Logout
 def logout_view(request):
     if request.user.is_authenticated:
         if request.user.is_staff:
-            # Log admin logout
             LogEntry.objects.log_action(
                 user_id=request.user.pk,
                 content_type_id=ContentType.objects.get_for_model(User).pk,
@@ -154,7 +144,6 @@ def logout_view(request):
                 change_message="Admin logged out."
             )
         else:
-            # Log student logout
             try:
                 student = Student.objects.get(studentID=request.user.username)
                 StudentActivityLog.objects.create(
@@ -164,12 +153,11 @@ def logout_view(request):
             except Student.DoesNotExist:
                 pass
     
-    list(messages.get_messages(request))  # This will clear all messages
+    list(messages.get_messages(request))
     auth_logout(request)
     return redirect('select')
 
 
-# AJAX endpoint for getting programs by department
 def get_programs_by_department(request, department_id):
     programs = Program.objects.filter(department_id=department_id).values('programID', 'programName')
     return JsonResponse({'programs': list(programs)})

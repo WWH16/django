@@ -1,36 +1,23 @@
-/* OSAS Dashboard - Production Implementation
-   - Proper filter state management
-   - Cached filtered data for consistent exports
-   - Theme-responsive charts with dark mode support
-   - Comprehensive error handling
-*/
 (function () {
   'use strict';
 
-  // ======================
-  // GLOBAL STATE
-  // ======================
   let osasPieChart, osasBarChart;
   let baselineData = null;
   let isBaselineLoading = false;
   let chartData = null;
   let chartRange = { key: 'all', start: null, end: null };
 
-  // Filter state tracking - CRITICAL for export consistency
   let currentFilters = {
     year: 'all',
     semester: 'all'
   };
 
-  // Cache for filtered data - ensures export uses the same data as display
   let cachedFilteredData = null;
 
-  /* ---------------- API Functions ---------------- */
   function buildBaselineApiUrl() {
     return new URL('/api/osas-sentiment-dashboard/', window.location.origin).toString();
   }
 
-  // FILTER-SPECIFIC API - This uses the semester-based filtering
   async function fetchFilteredOsasData(selectedYear = 'all', selectedSemester = 'all') {
     try {
       const apiUrl = '/api/service-feedback-by-semester/';
@@ -65,7 +52,6 @@
       const data = await response.json();
       console.log('OSAS Filter API Response:', data);
 
-      // Cache with filter metadata for export consistency
       cachedFilteredData = {
         ...data,
         _filterMeta: {
@@ -86,12 +72,10 @@
 
   const RECENT_FEEDBACK_URL = '/api/recent-osas-feedback/?limit=5';
 
-  /* ---------------- Theme Detection & Chart Colors ---------------- */
   function detectDarkMode() {
     const html = document.documentElement;
     const body = document.body;
 
-    // Check for dark mode classes
     if (html.classList.contains('dark') ||
       html.classList.contains('dark-mode') ||
       body.classList.contains('dark') ||
@@ -99,7 +83,6 @@
       return true;
     }
 
-    // Check data attributes
     if (html.getAttribute('data-theme') === 'dark' ||
       html.getAttribute('data-bs-theme') === 'dark' ||
       body.getAttribute('data-theme') === 'dark' ||
@@ -107,7 +90,6 @@
       return true;
     }
 
-    // Check computed background color
     const htmlBg = window.getComputedStyle(html).backgroundColor;
     const bodyBg = window.getComputedStyle(body).backgroundColor;
 
@@ -155,7 +137,6 @@
     };
   }
 
-  /* ---------------- UI Update Functions ---------------- */
   function updateTotalDescription() {
     const totalDescEl = document.getElementById('osas-total-description');
     if (!totalDescEl) return;
@@ -196,7 +177,6 @@
     });
   }
 
-  /* ---------------- Dashboard Update Functions ---------------- */
   function updateOsasCards(responseData) {
     if (!responseData) {
       console.error('No response data received');
@@ -210,14 +190,12 @@
     let totalNegative = 0;
     let grandTotal = 0;
 
-    // Check if data has direct totals (baseline API format)
     if (responseData.total !== undefined) {
       totalPositive = Number(responseData.positive || 0);
       totalNeutral = Number(responseData.neutral || 0);
       totalNegative = Number(responseData.negative || 0);
       grandTotal = Number(responseData.total || 0);
     }
-    // Otherwise calculate from services array (filter API format)
     else if (Array.isArray(responseData.services)) {
       responseData.services.forEach(serviceItem => {
         const p = Number(serviceItem.positive || 0);
@@ -232,7 +210,6 @@
 
     console.log('Calculated totals:', { totalPositive, totalNeutral, totalNegative, grandTotal });
 
-    // Update KPI cards
     const elements = {
       positive: document.getElementById('osas-positive-count'),
       neutral: document.getElementById('osas-neutral-count'),
@@ -245,8 +222,6 @@
     if (elements.negative) elements.negative.textContent = totalNegative.toLocaleString();
     if (elements.total) elements.total.textContent = grandTotal.toLocaleString();
 
-    // Update percentages
-    // Update percentages (always update, even when zero)
     const posPercent = grandTotal > 0 ? Math.round((totalPositive / grandTotal) * 100) : 0;
     const neuPercent = grandTotal > 0 ? Math.round((totalNeutral / grandTotal) * 100) : 0;
     const negPercent = grandTotal > 0 ? Math.round((totalNegative / grandTotal) * 100) : 0;
@@ -273,7 +248,6 @@
       if (element) element.textContent = item.value;
     });
 
-    // Get services array
     const services = responseData.services || [];
 
     const serviceCardMapping = {
@@ -283,7 +257,6 @@
       library: ['library']
     };
 
-    // Reset all service cards first
     Object.keys(serviceCardMapping).forEach(cardPrefix => {
       const serviceEl = {
         positive: document.getElementById(`${cardPrefix}-positive`),
@@ -298,7 +271,6 @@
       if (serviceEl.satisfaction) serviceEl.satisfaction.textContent = '0% Positive Sentiments';
     });
 
-    // Update with actual data
     Object.keys(serviceCardMapping).forEach(cardPrefix => {
       const serviceEl = {
         positive: document.getElementById(`${cardPrefix}-positive`),
@@ -332,14 +304,12 @@
     updateTotalDescription();
   }
 
-/* ---------------- Chart Rendering ---------------- */
 function renderCharts(data) {
   try {
     if (!data) return;
 
     const CHART_COLORS = getChartColors();
 
-    // Calculate totals for pie chart
     let total = 0, pos = 0, neu = 0, neg = 0;
     if (data.services && Array.isArray(data.services)) {
       data.services.forEach(service => {
@@ -353,13 +323,11 @@ function renderCharts(data) {
       });
     }
 
-    // PIE CHART: destroy and recreate for animation
     const pieCanvas = document.getElementById('osasPieChart');
     if (pieCanvas && pieCanvas.getContext && window.Chart) {
       const pieCtx = pieCanvas.getContext('2d');
       const pieData = [pos, neu, neg];
 
-      // Always destroy and recreate for animation
       if (osasPieChart) {
         osasPieChart.destroy();
       }
@@ -390,7 +358,7 @@ function renderCharts(data) {
           color: CHART_COLORS.textColor,
           plugins: {
             datalabels: {
-              display: false  // Disable for pie chart
+              display: false
             },
             legend: {
               position: 'bottom',
@@ -416,7 +384,6 @@ function renderCharts(data) {
       });
     }
 
-    // BAR CHART: destroy and recreate for animation
     const barCanvas = document.getElementById('osasBarChart');
     if (barCanvas && barCanvas.getContext && window.Chart && data.services) {
       const ctx = barCanvas.getContext('2d');
@@ -425,12 +392,10 @@ function renderCharts(data) {
       const neutralData = data.services.map(s => Number(s.neutral || 0));
       const negativeData = data.services.map(s => Number(s.negative || 0));
 
-      // Always destroy and recreate for animation
       if (osasBarChart) {
         osasBarChart.destroy();
       }
 
-      // Check if ChartDataLabels plugin is available
       const useDataLabels = typeof ChartDataLabels !== 'undefined';
       
       osasBarChart = new Chart(ctx, {
@@ -478,7 +443,6 @@ function renderCharts(data) {
               align: 'start',
               offset: -15,
               font: {
-                //weight: 'italic',
                 size: 11
               },
               formatter: function(value) {
@@ -537,13 +501,12 @@ function renderCharts(data) {
   }
 }
 
-  /* ---------------- Filter Management ---------------- */
   function showDrawer() {
     const filterDrawer = document.getElementById('filter-drawer');
     const blurOverlay = document.getElementById('blur-overlay');
 
     if (filterDrawer) filterDrawer.classList.add('show');
-    if (blurOverlay) blurOverlay.classList.add('active'); // ✅ use 'active' not 'show'
+    if (blurOverlay) blurOverlay.classList.add('active');
     document.body.classList.add('filter-open');
   }
 
@@ -552,7 +515,7 @@ function renderCharts(data) {
     const blurOverlay = document.getElementById('blur-overlay');
 
     if (filterDrawer) filterDrawer.classList.remove('show');
-    if (blurOverlay) blurOverlay.classList.remove('active'); // ✅ use 'active' not 'show'
+    if (blurOverlay) blurOverlay.classList.remove('active');
     document.body.classList.remove('filter-open');
   }
 
@@ -560,7 +523,6 @@ function renderCharts(data) {
     const yearFilter = document.getElementById('year-filter');
     const semesterFilter = document.getElementById('semester-filter');
 
-    // Reset year filter to "All Time"
     if (yearFilter) {
       yearFilter.querySelectorAll('.filter-option').forEach(item => {
         item.classList.remove('active');
@@ -570,7 +532,6 @@ function renderCharts(data) {
       });
     }
 
-    // Reset semester filter to "All Semesters"
     if (semesterFilter) {
       semesterFilter.querySelectorAll('.filter-option').forEach(item => {
         item.classList.remove('active');
@@ -580,7 +541,6 @@ function renderCharts(data) {
       });
     }
 
-    // Update filter state
     currentFilters.year = 'all';
     currentFilters.semester = 'all';
 
@@ -626,7 +586,6 @@ async function applyCurrentFilters() {
     renderCharts(data);
     renderActionItems(data);
 
-    // Update Service Priority with CALCULATED percentages
     const priorityContainer = document.getElementById('service-priority-list');
     if (priorityContainer && data.services && data.services.length > 0) {
       const sorted = [...data.services]
@@ -661,7 +620,6 @@ async function applyCurrentFilters() {
       priorityContainer.innerHTML = '<p class="text-muted">No data available for selected filters.</p>';
     }
 
-    // Refresh Recent Feedbacks with current filters
     await fetchRecentFeedback();
 
   } catch (error) {
@@ -670,7 +628,6 @@ async function applyCurrentFilters() {
   }
 }
 
-  /* ---------------- Recent Feedback ---------------- */
   function truncate(str, n) {
     if (!str) return '';
     const s = String(str);
@@ -709,11 +666,9 @@ async function applyCurrentFilters() {
 
 async function fetchRecentFeedback() {
   try {
-    // Build URL with current filters
     const url = new URL('/api/recent-osas-feedback/', window.location.origin);
     url.searchParams.set('limit', '5');
     
-    // Add year filter
     if (currentFilters.year && currentFilters.year !== 'all') {
       url.searchParams.set('year', currentFilters.year);
       url.searchParams.set('all_time', 'false');
@@ -721,12 +676,11 @@ async function fetchRecentFeedback() {
       url.searchParams.set('all_time', 'true');
     }
     
-    // Add semester filter
     if (currentFilters.semester && currentFilters.semester !== 'all') {
       url.searchParams.set('semester', currentFilters.semester);
     }
 
-    console.log('Fetching recent feedback with URL:', url.toString());  // Debug log
+    console.log('Fetching recent feedback with URL:', url.toString());
 
     const response = await fetch(url.toString(), {
       headers: { 'Accept': 'application/json' }
@@ -734,7 +688,7 @@ async function fetchRecentFeedback() {
     
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    console.log('Recent feedback received:', data);  // Debug log
+    console.log('Recent feedback received:', data);
     renderRecentFeedback(data);
   } catch (err) {
     console.error('Failed to load recent feedback:', err);
@@ -742,7 +696,6 @@ async function fetchRecentFeedback() {
   }
 }
 
-  /* ---------------- Action Items & Recommendations ---------------- */
   function renderActionItems(data) {
     const dynamicTarget = document.getElementById('dynamic-action-items');
     const staticTarget = document.getElementById('action-items');
@@ -764,7 +717,7 @@ async function fetchRecentFeedback() {
         neu: u,
         neg: n,
         total: t,
-        pctNeg: t > 0 ? Math.round((n / t) * 100) : 0,  // ✅ ALWAYS CALCULATE
+        pctNeg: t > 0 ? Math.round((n / t) * 100) : 0,
         pctNeu: t > 0 ? Math.round((u / t) * 100) : 0,
         pctPos: t > 0 ? Math.round((p / t) * 100) : 0,
         sat: t > 0 ? Math.round((p / t) * 100) : 0
@@ -877,7 +830,6 @@ async function fetchRecentFeedback() {
     return recommendations.sort((a, b) => a.priority - b.priority);
   }
 
-  /* ---------------- Baseline Dashboard Functions ---------------- */
   async function fetchBaselineThenRender() {
     if (isBaselineLoading) return;
     isBaselineLoading = true;
@@ -914,7 +866,6 @@ async function fetchRecentFeedback() {
 
     const el = id => document.getElementById(id);
 
-    // Update KPI cards
     const pc = el('osas-positive-count'); if (pc) pc.textContent = pos.toLocaleString();
     const nc = el('osas-neutral-count'); if (nc) nc.textContent = neu.toLocaleString();
     const dc = el('osas-negative-count'); if (dc) dc.textContent = neg.toLocaleString();
@@ -939,7 +890,6 @@ async function fetchRecentFeedback() {
     });
 
 
-    // Service priority list
     const priorityContainer = el('service-priority-list');
     if (priorityContainer) {
       const sorted = [...(data.services || [])]
@@ -964,7 +914,6 @@ async function fetchRecentFeedback() {
       });
     }
 
-    // Zero-out then fill service cards
     ['wifi', 'admission', 'scholarship', 'library'].forEach(id => {
       ['positive', 'neutral', 'negative'].forEach(kind => {
         const el = document.getElementById(`${id}-${kind}`);
@@ -1007,7 +956,6 @@ async function fetchRecentFeedback() {
     renderActionItems(data);
   }
 
-  /* ---------------- Theme Change Observer ---------------- */
   function observeThemeChanges() {
     let previousTheme = detectDarkMode();
 
@@ -1020,7 +968,6 @@ async function fetchRecentFeedback() {
             mutation.attributeName === 'data-theme' ||
             mutation.attributeName === 'data-bs-theme')) {
 
-          // Only rerender if the ACTUAL theme changed, not just any class
           const currentTheme = detectDarkMode();
           if (currentTheme !== previousTheme) {
             shouldRerender = true;
@@ -1048,7 +995,6 @@ async function fetchRecentFeedback() {
     });
   }
 
-  /* ---------------- Event Handlers & Initialization ---------------- */
   function initializeEventHandlers() {
     const filterBtn = document.getElementById('filter-btn');
     const filterDrawer = document.getElementById('filter-drawer');
@@ -1057,7 +1003,6 @@ async function fetchRecentFeedback() {
     const semesterFilter = document.getElementById('semester-filter');
     const applyFiltersBtn = document.getElementById('apply-filters');
 
-    // Drawer controls
     if (filterBtn) {
       filterBtn.addEventListener('click', showDrawer);
     }
@@ -1066,24 +1011,20 @@ async function fetchRecentFeedback() {
       blurOverlay.addEventListener('click', hideDrawer);
     }
 
-    // Close drawer when clicking outside of it
     document.addEventListener('click', function (e) {
       if (filterDrawer && filterDrawer.classList.contains('show')) {
-        // Check if click is outside both the drawer and the filter button
         if (!filterDrawer.contains(e.target) && !filterBtn.contains(e.target)) {
           hideDrawer();
         }
       }
     });
 
-    // Close drawer with ESC key
     document.addEventListener('keydown', function (keyEvent) {
       if (keyEvent.key === 'Escape' && filterDrawer && filterDrawer.classList.contains('show')) {
         hideDrawer();
       }
     });
 
-    // Year filter selection
     if (yearFilter) {
       yearFilter.addEventListener('click', function (clickEvent) {
         if (clickEvent.target.classList.contains('filter-option')) {
@@ -1102,7 +1043,6 @@ async function fetchRecentFeedback() {
       });
     }
 
-    // Semester filter selection
     if (semesterFilter) {
       semesterFilter.addEventListener('click', function (clickEvent) {
         if (clickEvent.target.classList.contains('filter-option')) {
@@ -1114,7 +1054,6 @@ async function fetchRecentFeedback() {
       });
     }
 
-    // Apply filters button
     if (applyFiltersBtn) {
       applyFiltersBtn.addEventListener('click', function () {
         applyCurrentFilters();
@@ -1122,7 +1061,6 @@ async function fetchRecentFeedback() {
       });
     }
 
-    // Chart range selectors
     document.querySelectorAll('.osas-range').forEach(a => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1131,7 +1069,6 @@ async function fetchRecentFeedback() {
       });
     });
 
-    // Additional export buttons
     const exportDataItem = document.getElementById('osas-export-data');
     if (exportDataItem) {
       exportDataItem.addEventListener('click', async (e) => {
@@ -1149,13 +1086,11 @@ async function fetchRecentFeedback() {
     }
   }
 
-  /* ---------------- Global Compatibility Functions ---------------- */
   window.applyYearFilter = function (yearValue, semesterValue) {
     const yearFilter = document.getElementById('year-filter');
     const semesterFilter = document.getElementById('semester-filter');
 
     if (yearFilter && semesterFilter) {
-      // Set year filter
       yearFilter.querySelectorAll('.filter-option').forEach(option => {
         option.classList.remove('active');
         if (option.getAttribute('data-value') === yearValue) {
@@ -1163,7 +1098,6 @@ async function fetchRecentFeedback() {
         }
       });
 
-      // Set semester filter
       semesterFilter.querySelectorAll('.filter-option').forEach(option => {
         option.classList.remove('active');
         if (option.getAttribute('data-value') === semesterValue) {
@@ -1171,14 +1105,12 @@ async function fetchRecentFeedback() {
         }
       });
 
-      // Update filter state and apply
       currentFilters.year = yearValue;
       currentFilters.semester = semesterValue;
       applyCurrentFilters();
     }
   };
 
-  /* ---------------- Alpine.js Integration ---------------- */
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     document.addEventListener('alpine:init', () => {
       Alpine.data('searchCommand', () => ({
@@ -1214,7 +1146,7 @@ async function fetchRecentFeedback() {
                 if (!el.SimpleBar) new SimpleBar(el);
               });
             }
-          } catch (e) { /* ignore */ }
+          } catch (e) {}
         },
 
         async performSearch() {
@@ -1239,17 +1171,14 @@ async function fetchRecentFeedback() {
     });
   }
 
-  /* ---------------- Main Initialization ---------------- */
   document.addEventListener('DOMContentLoaded', function () {
     console.log('OSAS Dashboard initializing...');
 
-    // Initialize systems
     observeThemeChanges();
     initializeEventHandlers();
     setChartRangeLabel();
     markActiveChartMenu('all');
 
-    // Load initial data
     fetchBaselineThenRender();
     fetchRecentFeedback();
 

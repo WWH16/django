@@ -29,7 +29,6 @@ def profile(request):
     try:
         student = Student.objects.get(studentID=request.user.username)
         feedback_count = StudentFeedback.objects.filter(student=student).count()
-        # Fallback: use student.email if user.email is empty
         user_email = request.user.email or student.email
         context = {
             'student': student,
@@ -54,7 +53,6 @@ def give_feedback(request):
     is_guest = request.user.username.startswith("guest_")
     show_login_toast = request.session.pop("show_login_toast", False)
 
-    # 🔹 Guest Notification Modal
     if is_guest and not request.session.get("guest_notified", False):
         messages.success(
             request,
@@ -174,7 +172,7 @@ def change_password(request):
         form = PasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
-            update_session_auth_hash(request, user)  # Keep user logged in
+            update_session_auth_hash(request, user)
             student = Student.objects.filter(studentID=user.username).first()
             if student:
                 StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')

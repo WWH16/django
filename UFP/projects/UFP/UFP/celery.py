@@ -1,7 +1,6 @@
 import os
 from celery import Celery
 
-# set Django settings module
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'UFP.settings')
 
 app = Celery('UFP')

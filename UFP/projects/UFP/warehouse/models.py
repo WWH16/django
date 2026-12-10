@@ -12,7 +12,7 @@ class DimStudent(models.Model):
     department_name = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
-        db_table = 'warehouse"."dim_student'  # Required if schema is warehouse
+        db_table = 'warehouse"."dim_student'
 
     def __str__(self):
         return self.student_name or self.student_id

@@ -27,12 +27,8 @@ admin.site.unregister(Group)
 
 
 
-# ------------------------------
-# Regular models with Unfold
-# ------------------------------
 from datetime import date
 
-#Semester Filter
 class SemesterFilter(admin.SimpleListFilter):
     title = 'Semester'
     parameter_name = 'semester'
@@ -62,7 +58,7 @@ class SemesterFilter(admin.SimpleListFilter):
 @admin.register(Service)
 class ServiceAdmin(ModelAdmin):
 
-    list_display = ('serviceID', 'serviceName')  # change fields according to your model
+    list_display = ('serviceID', 'serviceName')
     search_fields = ('serviceName',)
 
 @admin.register(Sentiment)
@@ -112,7 +108,6 @@ class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 
     change_list_template = "admin/warehouse/factfeedback/change_list.html"
 
-    # ?service=<id> is a plain admin lookup; Django filters the changelist by it.
     def changelist_view(self, request, extra_context=None):
         extra_context = {
             **(extra_context or {}),
@@ -123,12 +118,8 @@ class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 
 
 
-# ------------------------------
-# for the admin
-# ------------------------------
 @admin.register(User)
 class UserAdmin(BaseUserAdmin, ModelAdmin):
-    # Forms loaded from `unfold.forms`
     form = UserChangeForm
     add_form = UserCreationForm
     change_password_form = AdminPasswordChangeForm
@@ -138,10 +129,6 @@ class GroupAdmin(BaseGroupAdmin, ModelAdmin):
     pass
 
 
-
-# ------------------------------
-# Read-only log model
-# ------------------------------
 
 @admin.register(StudentActivityLog)
 class StudentActivityLogAdmin(ModelAdmin):
@@ -153,14 +140,11 @@ class StudentActivityLogAdmin(ModelAdmin):
     ordering = ('-timestamp',)
 
     def has_add_permission(self, request):
-        return False  # prevent adding
+        return False
 
     def has_change_permission(self, request, obj=None):
-        return False  # prevent editing
+        return False
     
-# ------------------------------
-# Celery tasks
-# ------------------------------
 from unfold.widgets import UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget
 
 from django_celery_beat.models import (

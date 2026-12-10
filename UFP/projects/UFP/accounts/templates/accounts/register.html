@@ -14,7 +14,7 @@
 }
 
 .password-input {
-    padding-right: 45px; /* Make room for the eye icon */
+    padding-right: 45px;
     width: 100%;
 }
 
@@ -49,7 +49,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- Error Messages (Unfold style, just like login_student.html) -->
 {% if messages or form.errors or form.non_field_errors %}
     <div style="margin-bottom: 1rem;">
         {% if messages %}

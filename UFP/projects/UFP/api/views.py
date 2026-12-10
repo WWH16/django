@@ -9,7 +9,6 @@ from django.views.decorators.http import require_GET
 
 from warehouse.models import FactFeedback
 
-# 1st semester: Aug–Dec, 2nd semester: Jan–May
 SEMESTER_MONTHS = {"1": (8, 12), "2": (1, 5)}
 
 

@@ -135,7 +135,6 @@
       justify-content: center;
       background: linear-gradient(135deg, #22c55e, #16a34a);
       color: #f9fafb;
-      /* Reduced shadow intensity */
       box-shadow: 0 6px 15px rgba(22, 163, 74, 0.3);
       font-size: 1.6rem;
       margin-top: -1.4rem;
@@ -215,18 +214,16 @@
       gap: 0.4rem;
       border: none;
       background: #079e07;
-      /* Softened initial shadow */
       box-shadow: 0 4px 12px rgba(7, 158, 7, 0.25);
-      color: #ffffff !important; /* Ensure text is white */
+      color: #ffffff !important;
       transition: all 0.2s ease;
     }
 
     .feedback-submit-btn:hover {
       transform: translateY(-1px);
       background-color: #006600;
-      /* Softened hover shadow */
       box-shadow: 0 8px 20px rgba(0, 102, 0, 0.3);
-      color: #ffffff !important; /* Prevents text from turning black */
+      color: #ffffff !important;
     }
 
     .feedback-submit-btn:active {
@@ -244,7 +241,6 @@
 
 <body>
 
-  <!-- Top Navbar -->
   <nav class="navbar student-navbar fixed-top">
     <div class="container-fluid d-flex align-items-center justify-content-between">
       <div class="d-flex align-items-center">
@@ -270,7 +266,6 @@
   </nav>
 
   <div class="dashboard-flex mt-4 mt-md-5" style="margin-top:56px;">
-    <!-- Sidebar -->
     <nav id="studentSidebar" class="sidebar">
       <ul class="sidebar-nav flex-column mb-3">
         {% if user.is_authenticated and user.username|slice:":6" != "guest_" %}
@@ -306,7 +301,6 @@
     </nav>
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-    <!-- Main Content -->
     <div class="main-content">
       {% block dashboard_content %}
       <div class="container-fluid">
@@ -385,7 +379,6 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {
-      // Logout confirmation
       var logoutBtn = document.querySelector('a.nav-link[href="#"][data-bs-toggle="modal"]');
       if (logoutBtn) {
         logoutBtn.removeAttribute('data-bs-toggle');
@@ -409,7 +402,6 @@
         });
       }
 
-      // Active state management
       const currentPath = window.location.pathname;
       const sidebarLinks = document.querySelectorAll('.sidebar .nav-link');
       sidebarLinks.forEach(link => {
@@ -419,7 +411,6 @@
         }
       });
 
-      // Sidebar toggle
       const sidebarToggle = document.getElementById('sidebarToggleBtn');
       const sidebar = document.getElementById('studentSidebar');
       const sidebarBackdrop = document.getElementById('sidebarBackdrop');
@@ -452,7 +443,6 @@
         if (!isMobile()) sidebarBackdrop.style.display = 'none';
       });
 
-      // Prevent back navigation
       if (history.length === 1) history.pushState({ dashboard: true }, '', location.href);
       history.pushState({ preventBack: true }, '', location.href);
       window.addEventListener('popstate', function () {

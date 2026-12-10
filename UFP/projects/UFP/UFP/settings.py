@@ -12,25 +12,18 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-du6e5_pr6n+edya3kso!$c*7z73jfl6&fql432^dhk#4^7)br=')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-# DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 DEBUG = True
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'ufplatform.com', 'www.ufplatform.com', 'ufpisu-cc.me', '157.230.243.90', '*']
 
 LOGIN_URL = '/accounts/select/'
 
-# Application definition
 INSTALLED_APPS = [
-    "unfold",  # before django.contrib.admin
+    "unfold",
     "unfold.contrib.import_export",
     "import_export",
     'accounts.apps.AccountsConfig',
@@ -51,7 +44,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # Add WhiteNoise middleware
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -80,10 +73,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'UFP.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 from decouple import config
-# Use dj-database-url for more flexible database configuration
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -95,9 +85,6 @@ DATABASES = {
     }
 }
 
-
-# Password validation
-# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -117,50 +104,27 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Internationalization
-# https://docs.djangoproject.com/en/5.2/topics/i18n/
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Manila'
 USE_I18N = True
 USE_TZ = True
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 
-# Local development (Windows): uncomment these two, comment out the production pair
-# STATIC_ROOT = BASE_DIR / 'assets'
-# MEDIA_ROOT = BASE_DIR / 'media'
 
-# Production / VM (Linux)
 STATIC_ROOT = '/var/www/ufp/assets/'
 MEDIA_ROOT = '/var/www/ufp/media/'
 
-
-# Production security settings
-#if not DEBUG:
-#    SECURE_SSL_REDIRECT = True
-#    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-#    SECURE_HSTS_SECONDS = 31536000
-#    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-#    SECURE_HSTS_PRELOAD = True
-#    SECURE_CONTENT_TYPE_NOSNIFF = True
-#    SECURE_BROWSER_XSS_FILTER = True
-##    SESSION_COOKIE_SECURE = True
-#   CSRF_COOKIE_SECURE = True
-
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 RECAPTCHA_PUBLIC_KEY = config('RECAPTCHA_PUBLIC_KEY')
 RECAPTCHA_PRIVATE_KEY = config('RECAPTCHA_PRIVATE_KEY')
 
-RECAPTCHA_REQUIRED_SCORE = 0.85  # 0.0 to 1.0, adjust as needed
+RECAPTCHA_REQUIRED_SCORE = 0.85
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.resend.com'
@@ -178,7 +142,6 @@ DEFAULT_FROM_EMAIL = "University Feedback Platform <no-reply@ufplatform.com>"
 
 
 
-# django unfold config 
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
@@ -191,7 +154,7 @@ UNFOLD = {
     "EXTRA_CSS": [
         "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
     ],
-    "SITE_SYMBOL": "speed",  # symbol from icon set
+    "SITE_SYMBOL": "speed",
     "SITE_FAVICONS": [
         {
             "rel": "icon",
@@ -202,16 +165,16 @@ UNFOLD = {
     ],
     "COLORS": {
         "primary": {
-            "50": "220, 255, 220",   # very light green
-            "100": "200, 255, 200",  # lighter green
-            "200": "170, 255, 170",  # light green
-            "300": "140, 255, 140",  # medium-light green
-            "400": "100, 230, 100",  # medium greenpsy
-            "500": "51, 204, 51",    # brighter main green
-            "600": "0, 153, 0",      # accent green
-            "700": "0, 128, 0",      # slightly darker
-            "800": "0, 102, 0",      # dark green
-            "900": "0, 77, 0",       # darkest green
+            "50": "220, 255, 220",
+            "100": "200, 255, 200",
+            "200": "170, 255, 170",
+            "300": "140, 255, 140",
+            "400": "100, 230, 100",
+            "500": "51, 204, 51",
+            "600": "0, 153, 0",
+            "700": "0, 128, 0",
+            "800": "0, 102, 0",
+            "900": "0, 77, 0",
         }
     },
     "COLORS_DARK": {
@@ -229,12 +192,12 @@ UNFOLD = {
         }
     },
     "SIDEBAR": {
-        "show_search": True,  # Search in applications and models names
-        "command_search": True,  # Replace the sidebar search with the command search
-        "show_all_applications": True,  # Dropdown with all applications and models
+        "show_search": True,
+        "command_search": True,
+        "show_all_applications": True,
         "navigation": [
             {
-                "title": "",  # no section title
+                "title": "",
                 "separator": True,
                 "items": [
                     {
@@ -339,7 +302,6 @@ UNFOLD = {
         },
     ],
 }
-# Celery settings
-CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"   # Redis as the broker
-CELERY_RESULT_BACKEND = "django-db"              # Store results in Django DB
+CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"
+CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True

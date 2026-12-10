@@ -1,7 +1,6 @@
 from django.db import models
 from datetime import datetime
 from django.utils import timezone
-# Create your models here.
 
 class Service(models.Model):
     serviceID = models.AutoField(primary_key=True)
