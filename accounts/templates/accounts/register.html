@@ -5,49 +5,6 @@
 {% block header_title %}Student Registration{% endblock %}
 {% block header_sub %}Create Your Student Account{% endblock %}
 
-{% block extra_css %}
-<style>
-.password-container {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.password-input {
-    padding-right: 45px;
-    width: 100%;
-}
-
-.password-toggle {
-    position: absolute;
-    right: 12px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #6b7280;
-    transition: color 0.2s ease;
-    z-index: 10;
-}
-
-.password-toggle:hover {
-    color: #374151;
-}
-
-.password-toggle:focus {
-    outline: none;
-}
-
-#eye-icon, #eye-icon-confirm {
-    font-size: 20px;
-    user-select: none;
-}
-</style>
-{% endblock %}
-
 {% block content %}
 {% if messages or form.errors or form.non_field_errors %}
     <div style="margin-bottom: 1rem;">
@@ -70,124 +27,12 @@
 <form method="post" action="{% url 'register' %}">
     {% csrf_token %}
 
-    <div style="margin-bottom: 0.9rem;">
-        <label for="student_id" class="form-label">
-            Student ID<span class="form-required">*</span>
-        </label>
-        <input type="text"
-               id="student_id"
-               name="username"
-               class="form-input{% if form.username.errors %} border-red-600{% endif %}"
-               maxlength="8"
-               required
-               {% if form.username.value %}value="{{ form.username.value }}"{% endif %}>
-        {% if form.username.errors %}
-            {% for error in form.username.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 0.9rem;">
-        <label for="fullname" class="form-label">
-            Full Name <span class="form-required">*</span>
-        </label>
-        <input type="text"
-               id="fullname"
-               name="first_name"
-               class="form-input{% if form.first_name.errors %} border-red-600{% endif %}"
-               required
-               {% if form.first_name.value %}value="{{ form.first_name.value }}"{% endif %}>
-        {% if form.first_name.errors %}
-            {% for error in form.first_name.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 0.9rem;">
-        <label for="email" class="form-label">
-            Email <span class="form-required">*</span>
-        </label>
-        <input type="email"
-               id="email"
-               name="email"
-               class="form-input{% if form.email.errors %} border-red-600{% endif %}"
-               required
-               {% if form.email.value %}value="{{ form.email.value }}"{% endif %}>
-        {% if form.email.errors %}
-            {% for error in form.email.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 0.9rem;">
-        <label for="program" class="form-label">
-            Program <span class="form-required">*</span>
-        </label>
-        <select id="program"
-                name="program"
-                class="form-input{% if form.program.errors %} border-red-600{% endif %}"
-                required>
-            <option value="" disabled{% if not form.program.value %} selected{% endif %}>Select Program</option>
-            {% regroup programs by department.departmentName as departments %}
-            {% for department in departments %}
-                <optgroup label="{{ department.grouper }}">
-                    {% for program in department.list %}
-                        <option value="{{ program.programID }}"{% if form.program.value|stringformat:"s" == program.programID|stringformat:"s" %} selected{% endif %}>{{ program.programName }}</option>
-                    {% endfor %}
-                </optgroup>
-            {% endfor %}
-        </select>
-        {% if form.program.errors %}
-            {% for error in form.program.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 0.9rem; position: relative;">
-        <label for="password" class="form-label">
-            Password <span class="form-required">*</span>
-        </label>
-        <div class="password-container">
-            <input type="password"
-                   id="password"
-                   name="password1"
-                   class="form-input{% if form.password1.errors %} border-red-600{% endif %}"
-                   required>
-            <button type="button" class="password-toggle" onclick="togglePassword('password', 'eye-icon')">
-                <span class="material-symbols-outlined" id="eye-icon">visibility_off</span>
-            </button>
-        </div>
-        {% if form.password1.errors %}
-            {% for error in form.password1.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 1.1rem; position: relative;">
-        <label for="confirm_password" class="form-label">
-            Confirm Password <span class="form-required">*</span>
-        </label>
-        <div class="password-container">
-            <input type="password"
-                   id="confirm_password"
-                   name="password2"
-                   class="form-input{% if form.password2.errors %} border-red-600{% endif %}"
-                   required>
-            <button type="button" class="password-toggle" onclick="togglePassword('confirm_password', 'eye-icon-confirm')">
-                <span class="material-symbols-outlined" id="eye-icon-confirm">visibility_off</span>
-            </button>
-        </div>
-        {% if form.password2.errors %}
-            {% for error in form.password2.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
+    {% include "accounts/field.html" with field=form.username %}
+    {% include "accounts/field.html" with field=form.first_name %}
+    {% include "accounts/field.html" with field=form.email %}
+    {% include "accounts/field.html" with field=form.program %}
+    {% include "accounts/field.html" with field=form.password1 %}
+    {% include "accounts/field.html" with field=form.password2 %}
 
         {{ form.captcha }}
         {% if form.captcha.errors %}
@@ -206,21 +51,4 @@
     <span class="text-muted small">Already have an account?</span>
     <a href="{% url 'login_student' %}" class="ms-1 back-link">Login</a>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    function togglePassword(inputId, iconId) {
-        const passwordField = document.getElementById(inputId);
-        const eyeIcon = document.getElementById(iconId);
-
-        if (passwordField.type === 'password') {
-            passwordField.type = 'text';
-            eyeIcon.textContent = 'visibility';
-        } else {
-            passwordField.type = 'password';
-            eyeIcon.textContent = 'visibility_off';
-        }
-    }
-</script>
 {% endblock %}

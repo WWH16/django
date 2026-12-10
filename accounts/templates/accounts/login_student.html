@@ -28,49 +28,8 @@
 <form method="post" action="{% url 'login_student' %}">
     {% csrf_token %}
 
-    <div style="margin-bottom: 0.9rem;">
-        <label for="student_id" class="form-label">
-            Student ID <span class="form-required">*</span>
-        </label>
-        <input 
-            type="text" 
-            id="student_id" 
-            name="username" 
-            class="form-input{% if form.username.errors %} border-red-600{% endif %}" 
-            required
-            {% if form.username.value %}value="{{ form.username.value }}"{% endif %}
-            autocomplete="username"
-        >
-        {% if form.username.errors %}
-            {% for error in form.username.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <div style="margin-bottom: 0.8rem;">
-        <label for="password" class="form-label">
-            Password <span class="form-required">*</span>
-        </label>
-        <div class="password-container">
-            <input 
-                type="password" 
-                id="password" 
-                name="password" 
-                class="form-input{% if form.password.errors %} border-red-600{% endif %}" 
-                required
-                autocomplete="current-password"
-            >
-            <button type="button" class="password-toggle" onclick="togglePassword()">
-                <span class="material-symbols-outlined" id="eye-icon">visibility_off</span>
-            </button>
-        </div>
-        {% if form.password.errors %}
-            {% for error in form.password.errors %}
-                <div class="field-error">{{ error }}</div>
-            {% endfor %}
-        {% endif %}
-    </div>
+    {% include "accounts/field.html" with field=form.username %}
+    {% include "accounts/field.html" with field=form.password %}
 
         {{ form.captcha }}
         {% if form.captcha.errors %}
@@ -126,39 +85,5 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
-
-.password-container {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.password-toggle {
-    background: none;
-    border: none;
-    cursor: pointer;
-    position: absolute;
-    right: 10px;
-    padding: 0;
-    margin: 0;
-    color: #555;
-    font-size: 1.2rem;
-    line-height: 1;
-}
 </style>
-
-<script>
-function togglePassword() {
-    const passwordField = document.getElementById('password');
-    const eyeIcon = document.getElementById('eye-icon');
-
-    if (passwordField.type === 'password') {
-        passwordField.type = 'text';
-        eyeIcon.textContent = 'visibility';
-    } else {
-        passwordField.type = 'password';
-        eyeIcon.textContent = 'visibility_off';
-    }
-}
-</script>
 {% endblock content %}

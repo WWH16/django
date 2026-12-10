@@ -10,7 +10,7 @@ from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
-from system.models import Program, Student, StudentActivityLog, log_activity
+from system.models import Student, StudentActivityLog, log_activity
 from .forms import RegisterForm, StudentLoginForm
 
 
@@ -46,8 +46,7 @@ def register_view(request):
             StudentActivityLog.objects.create(student=student, activity_type="AccountCreated")
         messages.success(request, "Student account created successfully! You can now login.")
         return redirect("login_student")
-    programs = Program.objects.select_related("department").order_by("department__departmentName", "programName")
-    return render(request, "accounts/register.html", {"form": form, "programs": programs})
+    return render(request, "accounts/register.html", {"form": form})
 
 
 class ResetConfirmView(PasswordResetConfirmView):
