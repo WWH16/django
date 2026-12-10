@@ -1,3 +1,4 @@
+from functools import cache
 from pathlib import Path
 
 from celery import shared_task
@@ -13,14 +14,19 @@ from warehouse.models import WORDCLOUD_PATH, DimSentiment, DimService, DimStuden
 logger = get_task_logger(__name__)
 
 MODEL_PATH = Path(settings.BASE_DIR, "warehouse", "model", "sentiment_pipeline.pkl")
-svm_pipeline = load(MODEL_PATH)
-logger.info("SVM + TFIDF pipeline loaded from %s", MODEL_PATH)
 
 SENTIMENT_LABELS = {
     1: "Positive",
     2: "Neutral",
     3: "Negative"
 }
+
+
+@cache
+def sentiment_pipeline():
+    pipeline = load(MODEL_PATH)
+    logger.info("SVM + TFIDF pipeline loaded from %s", MODEL_PATH)
+    return pipeline
 
 
 def sync_students_task():
@@ -32,17 +38,17 @@ def sync_students_task():
         department_id=F("program__department__departmentID"),
         department_name=F("program__department__departmentName"),
     )
-    created = DimStudent.objects.bulk_create(DimStudent(**row) for row in rows)
+    created = DimStudent.objects.bulk_create((DimStudent(**row) for row in rows), ignore_conflicts=True)
     return f"Synced {len(created)} new students."
 
 
 def run_feedback_to_warehouse_task():
-    loaded = FactFeedback.objects.filter(comments=OuterRef("comments"), timestamp=OuterRef("timestamp"))
+    loaded = FactFeedback.objects.filter(source_feedback_id=OuterRef("pk"))
     new_feedbacks = list(StudentFeedback.objects.filter(~Exists(loaded)).select_related("service"))
     if not new_feedbacks:
         return 0
 
-    predictions = svm_pipeline.predict([fb.comments for fb in new_feedbacks])
+    predictions = sentiment_pipeline().predict([fb.comments for fb in new_feedbacks])
     students = {s.student_id: s for s in DimStudent.objects.all()}
     sentiments = {}
     services = {}
@@ -55,6 +61,7 @@ def run_feedback_to_warehouse_task():
         if name not in services:
             services[name] = DimService.objects.get_or_create(service_name=name)[0]
         facts.append(FactFeedback(
+            source_feedback_id=fb.pk,
             student=students.get(fb.student_id),
             service=services[name],
             sentiment=sentiments[label],
@@ -63,7 +70,7 @@ def run_feedback_to_warehouse_task():
             comment_length=len(fb.comments),
         ))
 
-    FactFeedback.objects.bulk_create(facts)
+    FactFeedback.objects.bulk_create(facts, ignore_conflicts=True)
     return len(facts)
 
 
@@ -85,7 +92,7 @@ def generate_feedback_wordcloud_task():
     comments = list(StudentFeedback.objects.exclude(comments="").values_list("comments", flat=True))
     if not comments:
         return "No feedback to generate WordCloud."
-    text = " ".join(svm_pipeline.named_steps["preprocess"].transform(comments))
+    text = " ".join(sentiment_pipeline().named_steps["preprocess"].transform(comments))
     path = Path(settings.MEDIA_ROOT, WORDCLOUD_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     WordCloud(width=800, height=400, background_color="white", colormap="Greens").generate(text).to_file(path)
