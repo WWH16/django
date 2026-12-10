@@ -1,15 +1,15 @@
-from datetime import datetime, timedelta
-
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count, Q
-from django.db.models.functions import TruncDate
-from django.utils import timezone
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
 from warehouse.models import FactFeedback
 
 SEMESTER_MONTHS = {"1": (8, 12), "2": (1, 5)}
+SENTIMENT_COUNTS = {
+    label.lower(): Count("pk", filter=Q(sentiment__label=label))
+    for label in ("Positive", "Neutral", "Negative")
+}
 
 
 def _pct(n, d):
@@ -24,49 +24,16 @@ def _in_semester(qs, semester):
 @staff_member_required
 @require_GET
 def osas_sentiment_dashboard(request):
-    key = (request.GET.get("range") or "all").lower()
-    def as_date(s):
-        try:
-            return datetime.strptime(s, "%Y-%m-%d").date()
-        except Exception:
-            return None
-
-    start = as_date(request.GET.get("start"))
-    end   = as_date(request.GET.get("end"))
-    today = timezone.localdate()
-
-    if not start and not end:
-        if key == "7d": start, end = today - timedelta(days=6), today
-        elif key == "30d": start, end = today - timedelta(days=29), today
-        elif key == "this_month": start, end = today.replace(day=1), today
-        elif key == "6m": start, end = today - timedelta(days=182), today
-        elif key == "1y": start, end = today - timedelta(days=365), today
-        else: start, end = None, None
-    if start and not end: end = today
-    if end and not start: start = today
-
-    qs = FactFeedback.objects.select_related("service", "sentiment")
-    if start and end:
-        qs = qs.annotate(d=TruncDate("timestamp")).filter(d__gte=start, d__lte=end)
-
-    total = qs.count()
-    positive = qs.filter(sentiment__label='Positive').count()
-    neutral  = qs.filter(sentiment__label='Neutral').count()
-    negative = qs.filter(sentiment__label='Negative').count()
-
+    totals = FactFeedback.objects.aggregate(total=Count("pk"), **SENTIMENT_COUNTS)
     per_service = (
-        qs.values("service__service_name")
-        .annotate(
-            p=Count("pk", filter=Q(sentiment__label='Positive')),
-            u=Count("pk", filter=Q(sentiment__label='Neutral')),
-            n=Count("pk", filter=Q(sentiment__label='Negative')),
-        )
+        FactFeedback.objects.values("service__service_name")
+        .annotate(**SENTIMENT_COUNTS)
         .order_by("service__service_name")
     )
 
     services = []
     for row in per_service:
-        p, u, n = row["p"], row["u"], row["n"]
+        p, u, n = row["positive"], row["neutral"], row["negative"]
         services.append({
             "name": row["service__service_name"] or "Unknown",
             "positive": p,
@@ -77,16 +44,10 @@ def osas_sentiment_dashboard(request):
         })
 
     return JsonResponse({
-        "range": key,
-        "start": start.isoformat() if start else None,
-        "end":   end.isoformat()   if end   else None,
-        "total": total,
-        "positive": positive,
-        "neutral":  neutral,
-        "negative": negative,
-        "positive_percent": _pct(positive, total),
-        "neutral_percent":  _pct(neutral, total),
-        "negative_percent": _pct(negative, total),
+        **totals,
+        "positive_percent": _pct(totals["positive"], totals["total"]),
+        "neutral_percent":  _pct(totals["neutral"], totals["total"]),
+        "negative_percent": _pct(totals["negative"], totals["total"]),
         "services": services,
     })
 
@@ -128,7 +89,7 @@ def service_feedback_by_semester(request):
     all_time = request.GET.get("all_time", "false").lower() == "true"
     semester = request.GET.get("semester")
 
-    feedbacks = FactFeedback.objects.select_related("service", "sentiment")
+    feedbacks = FactFeedback.objects.all()
 
     if not all_time:
         if not year:
@@ -146,12 +107,7 @@ def service_feedback_by_semester(request):
 
     grouped = (
         feedbacks.values("service__service_name")
-        .annotate(
-            positive=Count("feedback_id", filter=Q(sentiment__label="Positive")),
-            neutral=Count("feedback_id", filter=Q(sentiment__label="Neutral")),
-            negative=Count("feedback_id", filter=Q(sentiment__label="Negative")),
-            total=Count("feedback_id"),
-        )
+        .annotate(total=Count("pk"), **SENTIMENT_COUNTS)
         .order_by("service__service_name")
     )
 
@@ -172,6 +128,5 @@ def service_feedback_by_semester(request):
     return JsonResponse({
         "year": year if not all_time else "all",
         "semester": semester,
-        "program": None,
         "services": results
     })
