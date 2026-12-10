@@ -1,31 +1,28 @@
-from django.urls import path, include
-from django.views.generic import TemplateView
+from django.contrib.auth import views as auth_views
+from django.urls import path, reverse_lazy
 from . import views
-from .views import password_reset_form_view, reset_password_confirm_view, guest_login
-from django.shortcuts import render
+
 urlpatterns = [
     path('login_student/', views.login_student_view, name='login_student'),
     path('signup/', views.register_view, name='register'),
     path('logout/', views.logout_view, name='logout'),
     path('select/', views.select_view, name='select'),
 
-    # Password reset API
-    path('api/password_reset/', include('django_rest_passwordreset.urls', namespace='password_reset')),
+    path('password_reset_form/', auth_views.PasswordResetView.as_view(
+        template_name='accounts/email/password_reset_form.html',
+        email_template_name='accounts/email/password_reset_email.txt',
+        html_email_template_name='accounts/email/password_reset_email.html',
+        subject_template_name='accounts/email/password_reset_subject.txt',
+        success_url=reverse_lazy('password_reset_sent'),
+    ), name='password_reset_form_view'),
+    path('password_reset_sent/', auth_views.PasswordResetDoneView.as_view(
+        template_name='accounts/email/password_reset_done.html',
+    ), name='password_reset_sent'),
+    path('reset/<uidb64>/<token>/', views.ResetConfirmView.as_view(), name='reset_password_confirm_view'),
+    path('password-reset/complete/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='accounts/email/password_reset_complete.html',
+    ), name='password_reset_complete'),
 
-    # Custom pages
-    path('password-reset/complete/', lambda r: render(r, 'accounts/email/password_reset_complete.html'), name='password_reset_complete'),
-    path('password_reset_form/', password_reset_form_view, name='password_reset_form_view'),
-    path(
-        'password_reset_sent/',
-        TemplateView.as_view(template_name='accounts/email/password_reset_done.html'),
-        name='password_reset_sent'
-    ),
-    path('reset_password_confirm/', reset_password_confirm_view, name='reset_password_confirm_view'),
-   #  path('change_password_withEmail/', change_password_withEmail, name='change_password_withEmail'),
-
-    # Add the missing route for get-programs
     path('get-programs/<int:department_id>/', views.get_programs_by_department, name='get_programs_by_department'),
-
-    # guest 
-    path("guest-login/", guest_login, name="guest_login"),
+    path("guest-login/", views.guest_login, name="guest_login"),
 ]

@@ -5,7 +5,6 @@
 {% block header_sub %}Welcome back to{% endblock %}
 
 {% block content %}
-<!-- Messages Section -->
 {% if messages or form.errors or form.non_field_errors %}
     <div class="messages">
         {% if form.errors or form.non_field_errors %}
@@ -26,11 +25,9 @@
     </div>
 {% endif %}
 
-<!-- Login Form -->
 <form method="post" action="{% url 'login_student' %}">
     {% csrf_token %}
 
-    <!-- Student ID -->
     <div style="margin-bottom: 0.9rem;">
         <label for="student_id" class="form-label">
             Student ID <span class="form-required">*</span>
@@ -51,7 +48,6 @@
         {% endif %}
     </div>
 
-    <!-- Password -->
     <div style="margin-bottom: 0.8rem;">
         <label for="password" class="form-label">
             Password <span class="form-required">*</span>
@@ -76,7 +72,6 @@
         {% endif %}
     </div>
 
-    <!-- Captcha -->
         {{ form.captcha }}
         {% if form.captcha.errors %}
             {% for error in form.captcha.errors %}
@@ -86,36 +81,31 @@
             {% endfor %}
         {% endif %}
 
-    <!-- Remember Me -->
     <div style="margin-top: 1rem; display: flex; align-items: center;">
         <input type="checkbox" id="remember_me" name="remember_me" style="margin-right: 0.5rem;">
         <label for="remember_me" style="font-size: 0.85rem;">Remember Me</label>
     </div>
 
-    <!-- Submit Button -->
     <button id="login-submit" type="submit" class="btn-primary" style="margin-top: 1rem;">
         Log in
         <span class="material-symbols-outlined arrow">arrow_forward</span>
     </button>
 </form>
 
-<!-- Forgot Password Link -->
-<p style="margin-top: 1rem; font-size: 0.85rem; color: #555;"> <!-- Styled tertiary action -->
+<p style="margin-top: 1rem; font-size: 0.85rem; color: #555;">
     <a href="{% url 'password_reset_form_view' %}" style="color: #009900; text-decoration: underline;">Forgot Password?</a>
 </p>
 
-<!-- Sign Up Link -->
 <div class="info-text" style="margin-top: 1.2rem;">
     <span class="text-muted small">Don't have an account?</span>
     <a href="{% url 'register' %}" class="ms-1 back-link">Sign Up</a>
 </div>
 
-<!-- ✅ Inline CSS for styling messages -->
 <style>
 .field-success {
-    background-color: #d4edda;   /* light green */
-    color: #155724;             /* dark green text */
-    border: 1px solid #c3e6cb;  /* green border */
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
     padding: 10px;
     border-radius: 5px;
     margin-bottom: 10px;
@@ -123,8 +113,8 @@
 }
 
 .field-error {
-    background-color: #f8d7da;  /* light red */
-    color: #721c24;             /* dark red text */
+    background-color: #f8d7da;
+    color: #721c24;
     border: 1px solid #f5c6cb;
     padding: 10px;
     border-radius: 5px;
@@ -132,13 +122,11 @@
     font-weight: 500;
 }
 
-/* Adjust Disabled State for Login Button */
 .btn-primary:disabled {
-    opacity: 0.5; /* Reduce opacity to indicate disabled state */
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* Password container to position the eye icon */
 .password-container {
     position: relative;
     display: flex;

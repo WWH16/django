@@ -5,9 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Login - Sentiment Analysis{% endblock %}</title>
-    <!-- Inter Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-    <!-- Material Symbols (for arrow icons) -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
     <link rel="icon" href="{% static 'system/images/logo1.png' %}" type="image/x-icon">
     <style>
@@ -50,7 +48,6 @@
             .card { max-width: 100%; padding: 0 0.3rem; }
             .top-bar { padding: 0.4rem 0.4rem; }
             .divider { margin-bottom: 16px; padding-bottom: 12px; }
-            /* Fix overlap with header on small screens */
             .flex-center { padding-top: 3.2rem; }
         }
 
@@ -89,7 +86,7 @@
             text-align: center;
             margin-top: 10px;
             font-size: 0.89rem;
-            color: #888; /* Muted gray */
+            color: #888;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -101,7 +98,6 @@
 </head>
 <body>
     <div class="flex-center">
-        <!-- Top Bar with Back Arrow -->
         <div class="top-bar">
             <a href="/" class="back-link">
                 <span class="material-symbols-outlined arrow">arrow_back</span>
@@ -109,7 +105,6 @@
             </a>
         </div>
         <div class="card">
-            <!-- Header & Divider -->
             <div class="divider">
                 <h1 class="header-title">
                     <span class="header-sub" style="display:block;">{% block header_sub %}Welcome back to{% endblock %}</span>

@@ -16,7 +16,6 @@ class StudentFeedbackResource(resources.ModelResource):
             'feedbackID', 'student', 'service', 'sentiment', 'comments', 'timestamp'
         )
 
-# Warehouse resources
 class FactFeedbackResource(resources.ModelResource):
     service = fields.Field(
         column_name='service',

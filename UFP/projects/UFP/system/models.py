@@ -1,7 +1,6 @@
 from django.db import models
 from datetime import datetime
 from django.utils import timezone
-# Create your models here.
 
 class Service(models.Model):
     serviceID = models.AutoField(primary_key=True)
@@ -35,7 +34,6 @@ class Program(models.Model):
 class Student(models.Model):
     studentID = models.CharField(max_length=10, primary_key=True)
     studentName = models.CharField(max_length=100)
-    password = models.CharField(max_length=128, null=True, blank=True)  # For storing hashed passwords
     program = models.ForeignKey(Program, on_delete=models.CASCADE, null=True)
     email = models.EmailField(unique=True, null=True)
 

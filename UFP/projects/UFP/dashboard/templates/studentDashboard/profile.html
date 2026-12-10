@@ -10,7 +10,6 @@
     box-shadow: 0 1px 4px rgba(0,0,0,.06);
   }
 
-  /* ID card — green instead of black */
   .id-card {
     background: linear-gradient(120deg, #006600 0%, #008800 100%);
     padding: 1.5rem 1.75rem;
@@ -19,7 +18,6 @@
     box-shadow: 0 4px 16px rgba(0,102,0,.22);
     position: relative; overflow: hidden;
   }
-  /* subtle texture strip */
   .id-card::after {
     content: '';
     position: absolute; top: 0; right: 0; bottom: 0;
@@ -38,7 +36,6 @@
   .id-name { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 0 0 3px; }
   .id-sub  { font-size: .75rem; color: rgba(255,255,255,.6); letter-spacing: .04em; margin: 0; }
 
-  /* info grid */
   .info-grid {
     background: #fff;
     border: 1px solid #e5e7eb;
@@ -65,7 +62,6 @@
     display: flex; align-items: center;
   }
 
-  /* actions */
   .action-row { display: flex; gap: .75rem; flex-wrap: wrap; }
   .btn-outline-g {
     font-size: .75rem; font-weight: 700; letter-spacing: .07em;
@@ -87,7 +83,6 @@
   }
   .btn-solid-g:hover { background: #003800; box-shadow: 0 4px 12px rgba(0,77,0,.25); color: #fff; }
 
-  /* modal */
   .modal-input {
     width: 100%; border: 1px solid #e5e7eb; padding: .6rem .75rem;
     font-size: .88rem; font-weight: 500; outline: none;
@@ -116,7 +111,6 @@
     {% endfor %}
   {% endif %}
 
-  <!-- ID card (green) -->
   <div class="id-card">
     <div class="id-avatar">
       <span>{{ user.first_name|slice:":1"|default:user.username|slice:":1" }}</span>
@@ -127,7 +121,6 @@
     </div>
   </div>
 
-  <!-- Info grid -->
   <div class="info-grid">
     <div class="info-row">
       <div class="info-label">Student ID</div>
@@ -143,7 +136,6 @@
     </div>
   </div>
 
-  <!-- Actions -->
   <div class="action-row">
     <button type="button" class="btn-outline-g" data-bs-toggle="modal" data-bs-target="#editProfileModal">
       Edit Profile
@@ -155,7 +147,6 @@
 
 </div>
 
-<!-- Edit Modal -->
 <div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
     <div class="modal-content" style="border-radius:0;border:1.5px solid #e5e7eb;box-shadow:0 12px 40px rgba(0,0,0,.15);">

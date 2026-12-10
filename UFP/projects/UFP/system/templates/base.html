@@ -14,7 +14,7 @@
       theme: {
         extend: {
           colors: {
-            "primary": "#006600", /* Match navbar/dashboard green */
+            "primary": "#006600",
             "background-light": "#f6f8f7",
             "background-dark": "#112118",
           },
@@ -42,7 +42,6 @@
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-background-light dark:bg-background-dark font-display text-[#0e1b13] dark:text-white antialiased">
-  <!-- Navigation -->
   <nav class="fixed top-0 w-full z-50 glass border-b border-primary/10">
     <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
       <a href="{% url 'site' %}" class="flex items-center gap-3">

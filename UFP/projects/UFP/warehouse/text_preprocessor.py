@@ -8,7 +8,7 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
         stopwords_path: str or None
             Path to a file containing stopwords (one per line). If None, no stopwords are used.
         """
-        self.stopwords_path = stopwords_path  # ✅ store the parameter
+        self.stopwords_path = stopwords_path
         if stopwords_path and os.path.isfile(stopwords_path):
             with open(stopwords_path, "r", encoding="utf-8") as f:
                 self.stopwords = set(line.strip() for line in f if line.strip())

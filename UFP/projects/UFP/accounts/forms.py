@@ -20,11 +20,6 @@ class StudentLoginForm(forms.Form):
     )
     captcha = ReCaptchaField(widget=ReCaptchaV3)
 
-class AdminLoginForm(forms.Form):
-    username = forms.CharField(max_length=150)
-    password = forms.CharField(widget=forms.PasswordInput)
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
-
 class RegisterForm(forms.Form):
     student_id = forms.CharField(max_length=8)
     fullname = forms.CharField(max_length=150)

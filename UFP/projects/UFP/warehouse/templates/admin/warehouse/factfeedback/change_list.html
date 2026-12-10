@@ -3,9 +3,7 @@
 {% block extrastyle %}
 {{ block.super }}
 <style>
-/* === Custom inline styles for Service Filter Buttons === */
 
-/* Container for the service buttons */
 .service-buttons-container {
     display: flex;
     flex-wrap: wrap;
@@ -13,52 +11,48 @@
     align-items: center;
 }
 
-/* Default button look */
 .service-button {
     display: inline-flex;
     align-items: center;
-    border: 1px solid #e5e7eb;       /* gray-200 */
-    background-color: #f9fafb;       /* gray-50 */
+    border: 1px solid #e5e7eb;
+    background-color: #f9fafb;
     padding: 6px 14px;
     font-size: 14px;
     font-weight: 500;
-    color: #374151;                  /* gray-700 */
+    color: #374151;
     border-radius: 8px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     transition: all 0.15s ease-in-out;
     text-decoration: none;
 }
 
-/* Hover state */
 .service-button:hover {
-    background-color: #f3f4f6;       /* gray-100 */
+    background-color: #f3f4f6;
 }
 
-/* Active/selected button */
 .service-button.active {
-    border-color: #16a34a;           /* green-600 */
-    color: #16a34a;                  /* green-700 */
+    border-color: #16a34a;
+    color: #16a34a;
     background-color: #ffffff;
     font-weight: 600;
     box-shadow: 0 0 0 1px rgba(22,163,74,0.25);
 }
 
-/* Dark mode overrides */
 [data-theme="dark"] .service-button,
 .dark .service-button {
-    background-color: #1e293b;       /* matches other dark components */
-    border-color: #374151;           /* gray-700 */
-    color: #e5e7eb;                  /* gray-200 */
+    background-color: #1e293b;
+    border-color: #374151;
+    color: #e5e7eb;
 }
 
 [data-theme="dark"] .service-button:hover,
 .dark .service-button:hover {
-    background-color: #2d3748;       /* slightly lighter for hover */
+    background-color: #2d3748;
 }
 
 [data-theme="dark"] .service-button.active,
 .dark .service-button.active {
-    border-color: #16a34a;           /* remains green */
+    border-color: #16a34a;
     color: #16a34a;
     background-color: #1e293b;
 }
@@ -69,7 +63,10 @@
 <div class="flex flex-wrap items-center gap-2">
     {{ block.super }}
     <div class="service-buttons-container">
-        {{ service_buttons|safe }}
+        <a href="?" class="service-button{% if not active_service %} active{% endif %}">All</a>
+        {% for s in services %}
+        <a href="?service={{ s.service_id }}" class="service-button{% if active_service == s.service_id|stringformat:'s' %} active{% endif %}">{{ s.service_name }}</a>
+        {% endfor %}
     </div>
 </div>
 {% endblock %}

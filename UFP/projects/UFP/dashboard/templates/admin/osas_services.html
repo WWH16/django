@@ -6,7 +6,6 @@
 {% block extrahead %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'dashboard/styles/osas_admin.css' %}" />
-<!-- Load Chart.js first so osas_admin.js can register plugins and use Chart API -->
 <script
   src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -17,12 +16,10 @@
 <div class="osas-wrap">
   <div class="osas-container">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-      <!-- Title -->
       <h3 class="mb-0 text-font-important-light dark:text-font-important-dark">
         OSAS Services Sentiment Analysis Dashboard
       </h3>
 
-      <!-- Last Processed Time & Filter Button -->
       <div class="d-flex align-items-center gap-5">
         {% if last_processed %}
         <div class="text-sm text-muted d-flex align-items-center gap-2">
@@ -35,7 +32,6 @@
         </div>
         {% endif %}
 
-        <!-- Filter Button -->
         <button id="filter-btn"
           class="font-medium flex group items-center gap-0 px-3 py-2 rounded-default justify-center whitespace-nowrap border border-base-200 bg-white text-font-important-light dark:border-base-700 dark:bg-transparent dark:text-font-important-dark cursor-pointer"
           type="button">
@@ -44,13 +40,11 @@
       </div>
     </div>
 
-    <!-- FILTER DRAWER -->
     <div class="blur-overlay" id="blur-overlay"></div>
 
     <div class="offcanvas-end" id="filter-drawer" aria-labelledby="filterDrawerLabel">
       <div class="offcanvas-body">
 
-        <!-- By Year -->
         <div class="filter-section">
           <h6>By year</h6>
           <ul id="year-filter">
@@ -60,7 +54,6 @@
           </ul>
         </div>
 
-        <!-- By Semester -->
         <div class="filter-section">
           <h6>By semester</h6>
           <ul id="semester-filter">
@@ -72,15 +65,12 @@
 
       </div>
 
-      <!-- Bottom button -->
       <div class="filter-footer">
         <button id="apply-filters" class="apply-btn">Show counts</button>
       </div>
     </div>
 
-    <!-- KPI CARDS -->
     <div class="row">
-      <!-- Positive Feedback -->
       <div class="col-md-6 col-xl-3 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -102,7 +92,6 @@
           </div>
         </div>
       </div>
-      <!-- Neutral Feedback -->
       <div class="col-md-6 col-xl-3 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -125,7 +114,6 @@
           </div>
         </div>
       </div>
-      <!-- Negative Feedback -->
       <div class="col-md-6 col-xl-3 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -149,7 +137,6 @@
         </div>
       </div>
 
-      <!-- Total Comments -->
       <div class="col-md-6 col-xl-3 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -172,7 +159,6 @@
       </div>
     </div>
 
-    <!-- CHARTS -->
     <div class="row">
       <div class="col-lg-7 col-xl-8">
         <div
@@ -215,9 +201,7 @@
       </div>
     </div>
 
-    <!-- WORDCLOUD + SERVICE CARDS ROW -->
     <div class="row">
-      <!-- Left: WordCloud -->
       <div class="col-lg-6 mb-4">
         <div
           class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800">
@@ -235,7 +219,6 @@
         </div>
       </div>
 
-      <!-- Right: Service Cards Grid -->
       <div class="col-lg-6 mb-4">
         <div class="row">
           <div class="col-md-6 mb-4">
@@ -330,9 +313,7 @@
       </div>
     </div>
 
-    <!-- BOTTOM ROW: Recent Feedback on Left + Priority & Actions on Right -->
     <div class="row">
-      <!-- Left Column: Recent Feedback -->
       <div class="col-lg-6 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -342,14 +323,11 @@
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <ul class="list-group list-group-flush text-font-important-light dark:text-font-important-dark"
             id="recent-feedback-list">
-            <!-- filled by JS -->
           </ul>
         </div>
       </div>
 
-      <!-- Right Column: Priority + Action Items -->
       <div class="col-lg-6 mb-4">
-        <!-- Service Improvement Priority Card -->
         <div
           class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-4">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
@@ -357,20 +335,16 @@
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div class="flex flex-col gap-4" id="service-priority-list">
-            <!-- This will be populated by JavaScript -->
           </div>
         </div>
 
-        <!-- Action Items & Recommendations -->
         <div
           class="bg-white block border border-base-200 flex flex-col overflow-hidden p-4 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-4">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
             Action Items & Recommendations
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <!-- Dynamic container that will be populated by JavaScript -->
           <div id="dynamic-action-items" class="mt-3">
-            <!-- This will be populated by the renderActionItems() function -->
           </div>
         </div>
       </div>
