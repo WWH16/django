@@ -40,16 +40,16 @@
       </div>
     </div>
 
-    <div class="blur-overlay" id="blur-overlay"></div>
-
-    <div class="offcanvas-end" id="filter-drawer" aria-labelledby="filterDrawerLabel">
+    <dialog id="filter-drawer" aria-label="Filter feedback">
       <div class="offcanvas-body">
 
         <div class="filter-section">
           <h6>By year</h6>
           <ul id="year-filter">
             <li class="filter-option active" data-value="all">All Time</li>
-            <li class="filter-option" data-value="2025">2025</li>
+            {% for year in feedback_years %}
+            <li class="filter-option" data-value="{{ year.year }}">{{ year.year }}</li>
+            {% endfor %}
             <li class="filter-option reset" data-value="-">Reset Filter</li>
           </ul>
         </div>
@@ -58,17 +58,18 @@
           <h6>By semester</h6>
           <ul id="semester-filter">
             <li class="filter-option active" data-value="all">All Semesters</li>
-            <li class="filter-option" data-value="1st">1st Semester</li>
-            <li class="filter-option" data-value="2nd">2nd Semester</li>
+            {% for semester in semesters %}
+            <li class="filter-option" data-value="{{ semester.term }}">{{ semester }}</li>
+            {% endfor %}
           </ul>
         </div>
 
       </div>
 
       <div class="filter-footer">
-        <button id="apply-filters" class="apply-btn">Show counts</button>
+        <button id="apply-filters" class="apply-btn" type="button">Show counts</button>
       </div>
-    </div>
+    </dialog>
 
     <div class="row">
       <div class="col-md-6 col-xl-3 mb-4">

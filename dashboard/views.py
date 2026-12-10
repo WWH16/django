@@ -14,8 +14,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
-from system.models import Service, Student, StudentActivityLog, StudentFeedback, log_activity
-from warehouse.models import WORDCLOUD_PATH
+from system.models import Semester, Service, Student, StudentActivityLog, StudentFeedback, log_activity
+from warehouse.models import WORDCLOUD_PATH, FactFeedback
 
 from .forms import FeedbackForm, ProfileForm
 
@@ -99,6 +99,8 @@ def admin_osas_services(request):
         **admin.site.each_context(request),
         "title": "OSAS Services Dashboard",
         "osas_wordcloud_url": wc_url,
+        "feedback_years": FactFeedback.objects.datetimes("timestamp", "year", order="DESC"),
+        "semesters": Semester.objects.all(),
         "last_processed": localtime(last_task.date_done) if last_task else None,
     }
 

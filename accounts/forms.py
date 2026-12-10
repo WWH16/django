@@ -1,3 +1,5 @@
+from itertools import groupby
+
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UsernameField
 from django_recaptcha.fields import ReCaptchaField
@@ -11,6 +13,7 @@ class StudentLoginForm(AuthenticationForm):
         **AuthenticationForm.error_messages,
         "invalid_login": "Invalid student ID or password.",
     }
+    username = UsernameField(label="Student ID", widget=forms.TextInput(attrs={"autofocus": True}))
     remember_me = forms.BooleanField(required=False)
     captcha = ReCaptchaField(widget=ReCaptchaV3)
 
@@ -26,11 +29,22 @@ class StudentLoginForm(AuthenticationForm):
 
 
 class RegisterForm(UserCreationForm):
-    username = UsernameField(max_length=8)
-    first_name = forms.CharField(max_length=150)
+    username = UsernameField(max_length=8, label="Student ID")
+    first_name = forms.CharField(max_length=150, label="Full Name")
     email = forms.EmailField()
     program = forms.ModelChoiceField(queryset=Program.objects.all())
     captcha = ReCaptchaField(widget=ReCaptchaV3)
 
     class Meta(UserCreationForm.Meta):
         fields = ("username", "first_name", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        programs = Program.objects.select_related("department").order_by("department__departmentName", "programName")
+        self.fields["program"].choices = [
+            ("", "Select Program"),
+            *(
+                (department, [(program.pk, program.programName) for program in group])
+                for department, group in groupby(programs, lambda program: program.department.departmentName)
+            ),
+        ]

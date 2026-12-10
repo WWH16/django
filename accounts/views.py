@@ -7,11 +7,10 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView, PasswordResetConfirmView
 from django.db import transaction
-from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
-from system.models import Department, Program, Student, StudentActivityLog, log_activity
+from system.models import Student, StudentActivityLog, log_activity
 from .forms import RegisterForm, StudentLoginForm
 
 
@@ -47,12 +46,7 @@ def register_view(request):
             StudentActivityLog.objects.create(student=student, activity_type="AccountCreated")
         messages.success(request, "Student account created successfully! You can now login.")
         return redirect("login_student")
-    return render(request, "accounts/register.html", {"form": form, "departments": Department.objects.all()})
-
-
-def get_programs_by_department(request, department_id):
-    programs = Program.objects.filter(department_id=department_id).values("programID", "programName")
-    return JsonResponse({"programs": list(programs)})
+    return render(request, "accounts/register.html", {"form": form})
 
 
 class ResetConfirmView(PasswordResetConfirmView):

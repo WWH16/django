@@ -244,7 +244,7 @@
   <nav class="navbar student-navbar fixed-top">
     <div class="container-fluid d-flex align-items-center justify-content-between">
       <div class="d-flex align-items-center">
-        <button class="sidebar-toggle" type="button" id="sidebarToggleBtn">
+        <button class="sidebar-toggle" type="button" id="sidebarToggleBtn" aria-controls="studentSidebar" aria-label="Toggle menu">
           <div class="burger-icon">
             <div class="burger-line"></div>
             <div class="burger-line"></div>
@@ -266,7 +266,7 @@
   </nav>
 
   <div class="dashboard-flex mt-4 mt-md-5" style="margin-top:56px;">
-    <nav id="studentSidebar" class="sidebar">
+    <nav id="studentSidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Student menu">
       <ul class="sidebar-nav flex-column mb-3">
         {% if user.is_authenticated and user.username|slice:":6" != "guest_" %}
         <li class="nav-item">
@@ -300,7 +300,6 @@
       </ul>
     </nav>
     <form id="logout-form" method="post" action="{% url 'logout' %}" hidden>{% csrf_token %}</form>
-    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
     <div class="main-content">
       {% block dashboard_content %}
@@ -371,6 +370,7 @@
     document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('logout-link').addEventListener('click', function (e) {
         e.preventDefault();
+        bootstrap.Offcanvas.getInstance('#studentSidebar')?.hide();
         Swal.fire({
           title: "Are you sure?",
           text: "You will be logged out.",
