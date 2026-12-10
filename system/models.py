@@ -1,7 +1,9 @@
 from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.dates import MONTHS
 
 class Service(models.Model):
     serviceID = models.AutoField(primary_key=True)
@@ -98,9 +100,35 @@ def log_logout(sender, user, **kwargs):
     log_activity(user, "StudentLoggedOut")
 
 
-SEMESTER_MONTHS = {"1": (8, 12), "2": (1, 5)}
+class Semester(models.Model):
+    class Term(models.IntegerChoices):
+        FIRST = 1, "1st Semester"
+        SECOND = 2, "2nd Semester"
+
+    term = models.PositiveSmallIntegerField(choices=Term.choices, unique=True)
+    start_month = models.PositiveSmallIntegerField(choices=MONTHS)
+    end_month = models.PositiveSmallIntegerField(choices=MONTHS)
+
+    class Meta:
+        ordering = ["term"]
+
+    def __str__(self):
+        return f"{self.get_term_display()} ({self.get_start_month_display()}\u2013{self.get_end_month_display()})"
+
+    def months(self):
+        if self.start_month <= self.end_month:
+            return list(range(self.start_month, self.end_month + 1))
+        return list(range(self.start_month, 13)) + list(range(1, self.end_month + 1))
+
+    def clean(self):
+        for other in Semester.objects.exclude(pk=self.pk):
+            if set(self.months()) & set(other.months()):
+                raise ValidationError(f"These months overlap the {other.get_term_display()}.")
 
 
-def in_semester(queryset, semester):
-    start, end = SEMESTER_MONTHS[semester]
-    return queryset.filter(timestamp__month__gte=start, timestamp__month__lte=end)
+SEMESTER_TERMS = {str(term) for term in Semester.Term.values}
+
+
+def in_semester(queryset, term):
+    semester = Semester.objects.filter(term=term).first()
+    return queryset.filter(timestamp__month__in=semester.months()) if semester else queryset.none()

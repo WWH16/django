@@ -230,6 +230,17 @@ UNFOLD = {
                 ],
             },
             {
+                "title": _(""),
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Semesters"),
+                        "icon": "calendar_month",
+                        "link": reverse_lazy("admin:system_semester_changelist"),
+                    },
+                ],
+            },
+            {
                 "separator": True,
                 "items": [
                     {

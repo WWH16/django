@@ -41,6 +41,7 @@ class DimSentiment(models.Model):
 
 class FactFeedback(models.Model):
     feedback_id = models.AutoField(primary_key=True)
+    source_feedback_id = models.IntegerField(unique=True, null=True, blank=True)
     student = models.ForeignKey(DimStudent, on_delete=models.SET_NULL, null=True, db_column='student_id')
     service = models.ForeignKey(DimService, on_delete=models.SET_NULL, null=True, db_column='service_id')
     sentiment = models.ForeignKey(DimSentiment, on_delete=models.SET_NULL, null=True, db_column='sentiment_id')

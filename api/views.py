@@ -3,7 +3,7 @@ from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
-from system.models import SEMESTER_MONTHS, in_semester
+from system.models import SEMESTER_TERMS, in_semester
 from warehouse.models import FactFeedback
 
 SENTIMENT_COUNTS = {
@@ -67,7 +67,7 @@ def recent_osas_feedback(request):
             qs = qs.filter(timestamp__year=int(year))
         except ValueError:
             pass
-    if semester in SEMESTER_MONTHS:
+    if semester in SEMESTER_TERMS:
         qs = in_semester(qs, semester)
 
     return JsonResponse([
@@ -98,7 +98,7 @@ def service_feedback_by_semester(request):
             return JsonResponse({"error": "Invalid year format"}, status=400)
         feedbacks = feedbacks.filter(timestamp__year=year)
 
-    if semester in SEMESTER_MONTHS:
+    if semester in SEMESTER_TERMS:
         feedbacks = in_semester(feedbacks, semester)
     elif semester is not None:
         return JsonResponse({"error": "Invalid semester. Use ?semester=1|2."}, status=400)

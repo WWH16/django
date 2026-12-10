@@ -11,8 +11,8 @@ from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
 
 from .models import (
-    SEMESTER_MONTHS, Department, Program, Sentiment, Service, Student, StudentActivityLog, StudentFeedback,
-    in_semester,
+    SEMESTER_TERMS, Department, Program, Semester, Sentiment, Service, Student, StudentActivityLog,
+    StudentFeedback, in_semester,
 )
 
 from warehouse.models import FactFeedback
@@ -33,12 +33,24 @@ class SemesterFilter(admin.SimpleListFilter):
     parameter_name = 'semester'
 
     def lookups(self, request, model_admin):
-        return (('1', '1st Semester'), ('2', '2nd Semester'))
+        return [(semester.term, str(semester)) for semester in Semester.objects.all()]
 
     def queryset(self, request, queryset):
-        if self.value() in SEMESTER_MONTHS:
+        if self.value() in SEMESTER_TERMS:
             return in_semester(queryset, self.value())
         return queryset
+
+
+@admin.register(Semester)
+class SemesterAdmin(ModelAdmin):
+    list_display = ('term', 'start_month', 'end_month')
+    readonly_fields = ('term',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 @admin.register(Service)
 class ServiceAdmin(ModelAdmin):
