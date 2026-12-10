@@ -12,9 +12,7 @@ from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
 from .models import Service, Sentiment, Student, StudentFeedback, StudentActivityLog, Department, Program
 
-from warehouse.models import (
-    DimService, FactFeedback
-)
+from warehouse.models import FactFeedback
 from .resources import (
     StudentFeedbackResource,
     FactFeedbackResource,
@@ -72,7 +70,6 @@ class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     list_display = ('studentID', 'studentName','program')
     search_fields = ('studentName',)
     list_filter = ('program',)
-    actions = ['export']
     import_form_class = ImportForm
     export_form_class = ExportForm
 
@@ -93,7 +90,6 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     list_display = ('comments', 'service', 'timestamp')
     search_fields = ('student__studentName', 'service__serviceName')
     list_filter = ('service', 'sentiment', SemesterFilter) 
-    actions = ['export']
     import_form_class = ImportForm
     export_form_class = ExportForm
 
@@ -102,19 +98,9 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = FactFeedbackResource
     list_display = ('service', 'comments', 'sentiment', 'timestamp')
-    list_filter = ('sentiment', SemesterFilter)
+    list_filter = ('service', 'sentiment', SemesterFilter)
     import_form_class = ImportForm
     export_form_class = ExportForm
-
-    change_list_template = "admin/warehouse/factfeedback/change_list.html"
-
-    def changelist_view(self, request, extra_context=None):
-        extra_context = {
-            **(extra_context or {}),
-            "services": DimService.objects.order_by("service_name"),
-            "active_service": request.GET.get("service", ""),
-        }
-        return super().changelist_view(request, extra_context=extra_context)
 
 
 

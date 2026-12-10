@@ -204,7 +204,6 @@ UNFOLD = {
                         "title": _("Dashboard"),
                         "icon": "pie_chart",
                         "link": reverse_lazy("admin_osas_services"),
-                        "permission": lambda request: request.user.is_staff,
                     },
                 ],
             },

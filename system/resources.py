@@ -6,7 +6,7 @@ class StudentResource(resources.ModelResource):
     class Meta:
         model = Student
         import_id_fields = ('studentID',)
-        fields = ('studentID', 'studentName', 'program', 'yearLevel')
+        fields = ('studentID', 'studentName', 'program')
 
 class StudentFeedbackResource(resources.ModelResource):
     class Meta:
