@@ -1,5 +1,7 @@
 import uuid
+from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.models import User
@@ -7,6 +9,7 @@ from django.contrib.auth.views import LoginView, PasswordResetConfirmView
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from system.models import Department, Program, Student, StudentActivityLog, log_activity
 from .forms import RegisterForm, StudentLoginForm
@@ -62,6 +65,10 @@ class ResetConfirmView(PasswordResetConfirmView):
 
 
 def guest_login(request):
+    expired = timezone.now() - timedelta(seconds=settings.SESSION_COOKIE_AGE)
+    User.objects.filter(username__startswith="guest_", is_staff=False, date_joined__lt=expired).exclude(
+        username__in=Student.objects.values("studentID")
+    ).delete()
     guest_user = User.objects.create_user(
         username=f"guest_{uuid.uuid4().hex[:8]}",
         password=None,
