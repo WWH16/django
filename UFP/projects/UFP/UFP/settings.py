@@ -43,10 +43,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_recaptcha',
-    'rest_framework',
     'api',
     'warehouse.apps.WarehouseConfig',
-    'rest_framework.authtoken',
     'django_celery_beat',
     'django_celery_results',
 ]
@@ -177,15 +175,6 @@ DEFAULT_FROM_EMAIL = "University Feedback Platform <no-reply@ufplatform.com>"
 
 
 
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
-    ],
-    'DEFAULT_RENDERER_CLASSES': [
-        'rest_framework.renderers.JSONRenderer',
-        'rest_framework.renderers.BrowsableAPIRenderer',
-    ],
-}
 
 
 

@@ -3,8 +3,8 @@ from datetime import datetime, timedelta
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 
 from warehouse.models import FactFeedback
 
@@ -21,7 +21,7 @@ def _in_semester(qs, semester):
     return qs.filter(timestamp__month__gte=start, timestamp__month__lte=end)
 
 
-@api_view(["GET"])
+@require_GET
 def osas_sentiment_dashboard(request):
     key = (request.GET.get("range") or "all").lower()
     def as_date(s):
@@ -75,7 +75,7 @@ def osas_sentiment_dashboard(request):
             "percent_negative": _pct(n, p + u + n),
         })
 
-    return Response({
+    return JsonResponse({
         "range": key,
         "start": start.isoformat() if start else None,
         "end":   end.isoformat()   if end   else None,
@@ -90,7 +90,7 @@ def osas_sentiment_dashboard(request):
     })
 
 
-@api_view(['GET'])
+@require_GET
 def recent_osas_feedback(request):
     """
     Most recent OSAS feedback.
@@ -109,17 +109,17 @@ def recent_osas_feedback(request):
     if semester in SEMESTER_MONTHS:
         qs = _in_semester(qs, semester)
 
-    return Response([
+    return JsonResponse([
         {
             "service": (f.service and f.service.service_name) or "Unknown",
             "sentiment": (f.sentiment and f.sentiment.label) or "Unknown",
             "comments": f.comments or "",
         }
         for f in qs.order_by('-timestamp')[:max(1, min(limit, 20))]
-    ])
+    ], safe=False)
 
 
-@api_view(['GET'])
+@require_GET
 def service_feedback_by_semester(request):
     year = request.GET.get("year")
     all_time = request.GET.get("all_time", "false").lower() == "true"
@@ -129,17 +129,17 @@ def service_feedback_by_semester(request):
 
     if not all_time:
         if not year:
-            return Response({"error": "Missing required parameter: year"}, status=400)
+            return JsonResponse({"error": "Missing required parameter: year"}, status=400)
         try:
             year = int(year)
         except ValueError:
-            return Response({"error": "Invalid year format"}, status=400)
+            return JsonResponse({"error": "Invalid year format"}, status=400)
         feedbacks = feedbacks.filter(timestamp__year=year)
 
     if semester in SEMESTER_MONTHS:
         feedbacks = _in_semester(feedbacks, semester)
     elif semester is not None:
-        return Response({"error": "Invalid semester. Use ?semester=1|2."}, status=400)
+        return JsonResponse({"error": "Invalid semester. Use ?semester=1|2."}, status=400)
 
     grouped = (
         feedbacks.values("service__service_name")
@@ -166,7 +166,7 @@ def service_feedback_by_semester(request):
         for r in grouped
     ]
 
-    return Response({
+    return JsonResponse({
         "year": year if not all_time else "all",
         "semester": semester,
         "program": None,
