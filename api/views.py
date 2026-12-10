@@ -54,7 +54,10 @@ def recent_osas_feedback(request):
     Most recent OSAS feedback.
     Supports: ?limit=5&year=2024&semester=1&all_time=true
     """
-    limit = int(request.GET.get('limit', 5))
+    try:
+        limit = int(request.GET.get("limit", 5))
+    except ValueError:
+        return JsonResponse({"error": "Invalid limit"}, status=400)
     year = request.GET.get("year")
     semester = request.GET.get("semester")
 
