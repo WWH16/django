@@ -429,22 +429,8 @@ function renderCharts(data) {
   }
 }
 
-  function showDrawer() {
-    const filterDrawer = document.getElementById('filter-drawer');
-    const blurOverlay = document.getElementById('blur-overlay');
-
-    if (filterDrawer) filterDrawer.classList.add('show');
-    if (blurOverlay) blurOverlay.classList.add('active');
-    document.body.classList.add('filter-open');
-  }
-
   function hideDrawer() {
-    const filterDrawer = document.getElementById('filter-drawer');
-    const blurOverlay = document.getElementById('blur-overlay');
-
-    if (filterDrawer) filterDrawer.classList.remove('show');
-    if (blurOverlay) blurOverlay.classList.remove('active');
-    document.body.classList.remove('filter-open');
+    document.getElementById('filter-drawer')?.close();
   }
 
   function resetFilters() {
@@ -882,32 +868,16 @@ async function fetchRecentFeedback() {
   function initializeEventHandlers() {
     const filterBtn = document.getElementById('filter-btn');
     const filterDrawer = document.getElementById('filter-drawer');
-    const blurOverlay = document.getElementById('blur-overlay');
     const yearFilter = document.getElementById('year-filter');
     const semesterFilter = document.getElementById('semester-filter');
     const applyFiltersBtn = document.getElementById('apply-filters');
 
-    if (filterBtn) {
-      filterBtn.addEventListener('click', showDrawer);
+    if (filterBtn && filterDrawer) {
+      filterBtn.addEventListener('click', () => filterDrawer.showModal());
+      filterDrawer.addEventListener('click', (e) => {
+        if (e.target === filterDrawer) hideDrawer();
+      });
     }
-
-    if (blurOverlay) {
-      blurOverlay.addEventListener('click', hideDrawer);
-    }
-
-    document.addEventListener('click', function (e) {
-      if (filterDrawer && filterDrawer.classList.contains('show')) {
-        if (!filterDrawer.contains(e.target) && !filterBtn.contains(e.target)) {
-          hideDrawer();
-        }
-      }
-    });
-
-    document.addEventListener('keydown', function (keyEvent) {
-      if (keyEvent.key === 'Escape' && filterDrawer && filterDrawer.classList.contains('show')) {
-        hideDrawer();
-      }
-    });
 
     if (yearFilter) {
       yearFilter.addEventListener('click', function (clickEvent) {

@@ -522,44 +522,6 @@
 }
 
 
-#blur-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease;
-}
-
-#blur-overlay.active {
-  opacity: 1;
-  visibility: visible;
-}
-
-.offcanvas-end {
-  position: fixed;
-  top: 1rem;
-  right: -340px;
-  margin-right: 1rem;
-  width: 320px;
-  height: calc(100vh - 2rem);
-  border-radius: 0.40rem;
-  background: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  font-size: 0.60rem;
-  transition: right 0.3s ease;
-  z-index: 1060;
-}
-
-.offcanvas-end.show {
-  right: 0;
-}
-
-.dark .offcanvas-end {
-  background: #1a202c;
-  border-left-color: #2d3748;
-}
-
 .filter-section {
   margin-bottom: 1.5rem;
 }
@@ -627,41 +589,6 @@
   background: transparent;
 }
 
-.offcanvas-footer {
-  border-top: 1px solid #e5e7eb;
-  padding: 1rem;
-}
-
-.offcanvas-footer button {
-  width: 100%;
-  background: #fff;
-  border: 1px solid #d1d5db;
-  padding: 0.7rem;
-  border-radius: 0.5rem;
-  color: #111;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.offcanvas-footer button:hover {
-  background: #f3f4f6;
-}
-
-.dark .offcanvas-footer {
-  border-top: 1px solid #2d3748;
-}
-
-.dark .offcanvas-footer button {
-  background: transparent;
-  border-color: #374151;
-  color: #e2e8f0;
-}
-
-.dark .offcanvas-footer button:hover {
-  background: #2d3748;
-}
-
 :root {
   --drawer-bg: #ffffff;
   --drawer-border: #e5e7eb;
@@ -701,41 +628,41 @@
 }
 
 
-#blur-overlay {
-  position: fixed;
-  inset: 0;
-  backdrop-filter: blur(3px);
-  background: rgba(0, 0, 0, 0.3);
-  z-index: 1040;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-}
-
-#blur-overlay.active {
-  opacity: 1;
-  visibility: visible;
-}
-
-.offcanvas-end {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
+#filter-drawer {
+  inset: 1rem 1rem 1rem auto;
   width: 320px;
   height: calc(100vh - 2rem);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 0.6rem;
   background: var(--drawer-bg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  z-index: 1050;
-  transform: translateX(110%);
-  transition: transform 0.3s ease, background 0.3s ease;
 }
 
-.offcanvas-end.show {
-  transform: translateX(0);
+#filter-drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: drawer-in 0.3s ease;
+}
+
+#filter-drawer::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(3px);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #filter-drawer[open] {
+    animation: none;
+  }
 }
 
 .offcanvas-body {
