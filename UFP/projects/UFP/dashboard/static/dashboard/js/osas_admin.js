@@ -14,7 +14,6 @@
   let baselineData = null;
   let isBaselineLoading = false;
   let chartData = null;
-  let isChartLoading = false;
   let chartRange = { key: 'all', start: null, end: null };
 
   // Filter state tracking - CRITICAL for export consistency
@@ -26,63 +25,9 @@
   // Cache for filtered data - ensures export uses the same data as display
   let cachedFilteredData = null;
 
-  /* ---------------- Date Helpers ---------------- */
-  function toISODate(d) {
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
-  function today() { return new Date(); }
-  function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d; }
-  function firstDayOfThisMonth() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); }
-  function monthsAgo(n) {
-    const d = new Date();
-    const day = d.getDate();
-    d.setMonth(d.getMonth() - n);
-    if (d.getDate() !== day) d.setDate(0);
-    return d;
-  }
-  function yearsAgo(n) {
-    const d = new Date();
-    const m = d.getMonth(), day = d.getDate();
-    d.setFullYear(d.getFullYear() - n);
-    if (d.getMonth() !== m) d.setDate(0);
-    return d;
-  }
-
-  /* ---------------- CSV Export Utilities ---------------- */
-  function csvEscape(value) {
-    const v = value ?? '';
-    const s = String(v).replace(/"/g, '""');
-    return `"${s}"`;
-  }
-
-  function arrayToCsv(rows) {
-    return rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-  }
-
-  function downloadCsv(filename, csvString) {
-    const blob = new Blob(["\uFEFF" + csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
-
   /* ---------------- API Functions ---------------- */
   function buildBaselineApiUrl() {
     return new URL('/api/osas-sentiment-dashboard/', window.location.origin).toString();
-  }
-
-  function buildChartApiUrl() {
-    const url = new URL('/api/osas-sentiment-dashboard/', window.location.origin);
-    if (chartRange.key && chartRange.key !== 'all') url.searchParams.set('range', chartRange.key);
-    if (chartRange.start) url.searchParams.set('start', chartRange.start);
-    if (chartRange.end) url.searchParams.set('end', chartRange.end);
-    return url.toString();
   }
 
   // FILTER-SPECIFIC API - This uses the semester-based filtering
@@ -955,33 +900,6 @@ async function fetchRecentFeedback() {
       alert('Sorry—failed to load the dashboard. Please refresh the page.');
     } finally {
       isBaselineLoading = false;
-    }
-  }
-
-  async function fetchChartsThenRender() {
-    if (isChartLoading) return;
-    isChartLoading = true;
-
-    markActiveChartMenu(chartRange.key);
-    setChartRangeLabel();
-
-    try {
-      const url = buildChartApiUrl();
-
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json' }
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      chartData = await response.json();
-      renderCharts(chartData);
-
-    } catch (err) {
-      console.error('Failed to load chart data:', err);
-      alert('Sorry—failed to load the chart view. Charts kept at previous view.');
-    } finally {
-      isChartLoading = false;
     }
   }
 

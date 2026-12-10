@@ -3,17 +3,11 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.contrib.admin.models import LogEntry, ADDITION, DELETION
+from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.models import ContentType
-from system.models import Student, Program, Department
-from system.utils import log_student_activity
+from system.models import Student, StudentActivityLog, Program, Department
 from django.http import JsonResponse
-import re
-from .forms import StudentLoginForm
-from .forms import AdminLoginForm
-from .forms import RegisterForm
-from django.contrib.auth.views import PasswordResetConfirmView
+from .forms import StudentLoginForm, RegisterForm
 
 def select_view(request):
     return render(request, 'accounts/select.html')
@@ -40,7 +34,7 @@ def login_student_view(request):
                 # 🔹 Log student login activity
                 try:
                     student = Student.objects.get(studentID=user.username)
-                    log_student_activity(
+                    StudentActivityLog.objects.create(
                         student=student,
                         activity_type='StudentLoggedIn'
                     )
@@ -78,8 +72,6 @@ def login_student_view(request):
 
 
 # Registration (for students only)
-import re
-
 def register_view(request):
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -113,18 +105,14 @@ def register_view(request):
                     first_name=fullname,
                     email=email
                 )
-                user.is_staff = False
-                user.is_superuser = False
-                user.save()
 
                 student = Student.objects.create(
                     studentID=student_id,
                     studentName=fullname,
                     program=program,
-                    password=user.password  # hashed password
                 )
 
-                log_student_activity(
+                StudentActivityLog.objects.create(
                     student=student,
                     activity_type='AccountCreated'
                 )
@@ -168,7 +156,7 @@ def logout_view(request):
             # Log student logout
             try:
                 student = Student.objects.get(studentID=request.user.username)
-                log_student_activity(
+                StudentActivityLog.objects.create(
                     student=student,
                     activity_type='StudentLoggedOut'
                 )
@@ -180,50 +168,10 @@ def logout_view(request):
     return redirect('select')
 
 
-# Shared Dashboard (optional)
-@login_required
-def dashboard_view(request):
-    return render(request, 'dashboard.html')
-
-        # AJAX endpoint for getting programs by department
+# AJAX endpoint for getting programs by department
 def get_programs_by_department(request, department_id):
-    try:
-        programs = Program.objects.filter(department_id=department_id)
-        program_list = []
-        for program in programs:
-            program_list.append({
-                'programID': program.programID,
-                'programName': program.programName
-            })
-        return JsonResponse({'programs': program_list})
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
-
-@login_required
-def edit_profile(request):
-    if request.method == 'POST':
-        user = request.user
-        first_name = request.POST.get('first_name')
-        email = request.POST.get('email')
-        # Update user fields
-        user.first_name = first_name
-        user.email = email
-        user.save()
-        # Log activity in StudentActivityLog and sync studentName
-        try:
-            student = Student.objects.get(studentID=user.username)
-            student.studentName = first_name  # Sync full name
-            student.save()
-            # Assuming StudentActivityLog is defined elsewhere or needs to be imported
-            # from system.models import StudentActivityLog
-            # StudentActivityLog.objects.create(
-            #     student=student,
-            #     activity_type='Profile updated.'
-            # )
-        except Student.DoesNotExist:
-            pass
-        messages.success(request, 'Profile updated successfully!')
-    return redirect('profile')
+    programs = Program.objects.filter(department_id=department_id).values('programID', 'programName')
+    return JsonResponse({'programs': list(programs)})
 
 from django.shortcuts import render
 from django.urls import reverse
@@ -236,7 +184,6 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import update_session_auth_hash
-from .serializers import ChangePasswordSerializer
 import logging
 
 logger = logging.getLogger(__name__)
@@ -348,7 +295,7 @@ def reset_password_confirm_view(request):
             # ✅ Log activity if this user is linked to a Student
             try:
                 student = Student.objects.get(studentID=user.username)
-                log_student_activity(
+                StudentActivityLog.objects.create(
                     student=student,
                     activity_type='PasswordChanged'
                 )

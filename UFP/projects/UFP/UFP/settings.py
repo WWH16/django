@@ -11,10 +11,6 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
 from pathlib import Path
-#from dotenv import load_dotenv
-
-# Load environment variables from .env file
-#load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -28,28 +24,15 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-du6e5_pr6n+edya3kso!$
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 DEBUG = True
-FRONTEND_URL = 'https://ufplatform.com/accounts/password_reset/'  # Used in email link
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost','ufplatform.com', 'www.ufplatform.com', 'ufpisu-cc.me', '157.230.243.90', 'localhost', '*']
-# or
-# ALLOWED_HOSTS = ['157.230.243.90', 'your-domain.com']  # production
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'ufplatform.com', 'www.ufplatform.com', 'ufpisu-cc.me', '157.230.243.90', '*']
 
-# Make sure you have this in settings.py
-LOGIN_URL = '/accounts/select/'   # The name of your login URL pattern
-STUDENT_LOGIN_REDIRECT_URL = 'give_feedback'  # After successful login
-STUDENT_LOGOUT_REDIRECT_URL = 'login_student'  # After logout
+LOGIN_URL = '/accounts/select/'
 
 # Application definition
 INSTALLED_APPS = [
     "unfold",  # before django.contrib.admin
-    "unfold.contrib.filters",  # optional, if special filters are needed
-    "unfold.contrib.forms",  # optional, if special form elements are needed
-    "unfold.contrib.inlines",  # optional, if special inlines are needed
-    "unfold.contrib.import_export",  # optional, if django-import-export package is used
+    "unfold.contrib.import_export",
     "import_export",
-    "unfold.contrib.guardian",  # optional, if django-guardian package is used
-    "unfold.contrib.simple_history",  # optional, if django-simple-history package is used
-    "unfold.contrib.location_field",  # optional, if django-location-field package is used
-    "unfold.contrib.constance",  # optional, if django-constance package is used
     'accounts.apps.AccountsConfig',
     'dashboard.apps.DashboardConfig',
     'system.apps.SystemConfig',
@@ -85,7 +68,7 @@ ROOT_URLCONF = 'UFP.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -148,37 +131,16 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-# settings.py
-
-# URL paths for browser
-# =============================
-# Static & Media files
-# =============================
 STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 
-# -----------------------------
-# Local development (Windows)
-# -----------------------------
-# Use project-relative folders for dev
-# STATIC_ROOT = BASE_DIR / 'assets'      # <-- DEV: uncomment for local
-# MEDIA_ROOT = BASE_DIR / 'media'        # <-- DEV: uncomment for local
+# Local development (Windows): uncomment these two, comment out the production pair
+# STATIC_ROOT = BASE_DIR / 'assets'
+# MEDIA_ROOT = BASE_DIR / 'media'
 
-# -----------------------------
 # Production / VM (Linux)
-# -----------------------------
-# Use absolute Linux paths for production
-STATIC_ROOT = '/var/www/ufp/assets/'   # <-- PROD: uncomment on VM
-MEDIA_ROOT = '/var/www/ufp/media/'     # <-- PROD: uncomment on VM
-
-# Optional: additional static files
-STATICFILES_DIRS = [
-    BASE_DIR / 'staticFiles',  # if exists
-]
-
-#STATIC_ROOT = BASE_DIR / 'assets'
-# Use WhiteNoise for serving static files in production
-# STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATIC_ROOT = '/var/www/ufp/assets/'
+MEDIA_ROOT = '/var/www/ufp/media/'
 
 
 # Production security settings
@@ -245,9 +207,6 @@ UNFOLD = {
     "EXTRA_CSS": [
         "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
     ],
-    "EXTRA_JS": [
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js",
-    ],
     "SITE_SYMBOL": "speed",  # symbol from icon set
     "SITE_FAVICONS": [
         {
@@ -290,23 +249,10 @@ UNFOLD = {
         "command_search": True,  # Replace the sidebar search with the command search
         "show_all_applications": True,  # Dropdown with all applications and models
         "navigation": [
-         #   {
-          #      "title": _(""),
-          #      "separator": True,  # Top border
-           #     # "collapsible": True,  # Collapsible group of links (optional)
-            #    "items": [
-             #       {
-              #          "title": _("Users"),
-               #         "icon": "people",
-                #        "link": reverse_lazy("admin:auth_user_changelist"),
-                 #       "permission": lambda request: request.user.is_superuser,
-                  #  },
-             #   ],
-          #  },
             {
-                        "title": "",  # no section title
-                        "separator": True,
-                        "items": [
+                "title": "",  # no section title
+                "separator": True,
+                "items": [
                     {
                         "title": _("Dashboard"),
                         "icon": "pie_chart",
@@ -318,33 +264,12 @@ UNFOLD = {
             {
                 "title": _(""),
                 "separator": True,
-               # "collapsible": True,
                 "items": [
-                  #  {
-                  #      "title": _("Services"),
-                  #      "icon": "build",
-                  #      "link": reverse_lazy("admin:system_service_changelist"),
-                  #  },
-                  #  {
-                  #      "title": _("Sentiments"),
-                  #      "icon": "emoji_emotions",
-                  #      "link": reverse_lazy("admin:system_sentiment_changelist"),
-                  #  },
-                  #  {
-                  #      "title": _("Students"),
-                  #      "icon": "person",
-                  #      "link": reverse_lazy("admin:system_student_changelist"),
-                 # },
                     {
                         "title": _("Feedbacks"),
                         "icon": "feedback",
                         "link": reverse_lazy("admin:system_studentfeedback_changelist"),
                     },
-                  #  {
-                  #      "title": _("Student Activity Log"),
-                  #      "icon": "history",
-                  #      "link": reverse_lazy("admin:system_studentactivitylog_changelist"),
-                  #  },
                 ],
             },
             {
@@ -359,135 +284,28 @@ UNFOLD = {
                 ],
             },
             {
-                #"title": _("Periodic Tasks"),
                 "separator": True,
-                #"collapsible": True,
                 "items": [
                     {
                         "title": _("Periodic Tasks"),
                         "icon": "schedule",
                         "link": reverse_lazy("admin:django_celery_beat_periodictask_changelist"),
                     },
-                    #{
-                    #    "title": _("Intervals"),
-                    #    "icon": "timer",
-                    #    "link": reverse_lazy("admin:django_celery_beat_intervalschedule_changelist"),
-                    #},
-                    #{
-                    #    "title": _("Crontabs"),
-                    #    "icon": "calendar_today",
-                    #    "link": reverse_lazy("admin:django_celery_beat_crontabschedule_changelist"),
-                    #},
-                    #{
-                    #    "title": _("Solar"),
-                    #    "icon": "wb_sunny",
-                    #    "link": reverse_lazy("admin:django_celery_beat_solarschedule_changelist"),
-                    #},
-                    #{
-                    #    "title": _("Clocked"),
-                    #    "icon": "access_time",
-                    #    "link": reverse_lazy("admin:django_celery_beat_clockedschedule_changelist"),
-                    #},
                 ],
             },
             {
-                #"title": _("Celery Results"),
                 "separator": True,
-                #"collapsible": True,
                 "items": [
                     {
                         "title": _("Task Results"),
                         "icon": "task_alt",
                         "link": reverse_lazy("admin:django_celery_results_taskresult_changelist"),
                     },
-                    #{
-                    #    "title": _("Group Results"),
-                    #    "icon": "group_work",
-                    #    "link": reverse_lazy("admin:django_celery_results_groupresult_changelist"),
-                    #},
                 ],
             },
-
         ],
     },
-"TABS": [
-    {
-        "models": ["system.service"],
-        "items": [
-            {
-                "title": _("Services"),
-                "link": reverse_lazy("admin:system_service_changelist"),
-            },
-        ],
-    },
-    {
-        "models": ["system.sentiment"],
-        "items": [
-            {
-                "title": _("Sentiments"),
-                "link": reverse_lazy("admin:system_sentiment_changelist"),
-            },
-        ],
-    },
-    {
-        "models": ["system.student"],
-        "items": [
-            {
-                "title": _("Students"),
-                "link": reverse_lazy("admin:system_student_changelist"),
-            },
-        ],
-    },
-    {
-        "models": ["system.studentfeedback"],
-        "items": [
-            {
-                "title": _("Feedback"),
-                "link": reverse_lazy("admin:system_studentfeedback_changelist"),
-            },
-        ],
-    },
-    {
-        "models": ["system.studentactivitylog"],
-        "items": [
-            {
-                "title": _("Student Activity Log"),
-                "link": reverse_lazy("admin:system_studentactivitylog_changelist"),
-            },
-        ],
-    },
-        {
-            "models": [
-                "warehouse.dimservice",
-                "warehouse.dimsentiment",
-                #"warehouse.dimstudent",
-                #"warehouse.dim_teacher",
-                #"warehouse.fact_teacher_evaluation",
-                #warehouse.factfeedback",
-            ],
-            "items": [
-                {
-                    "title": _("Fact Feedback"),
-                    "link": reverse_lazy("admin:warehouse_factfeedback_changelist"),
-                },
-                #{
-                #    "title": _("Dim Service"),
-                #    "link": reverse_lazy("admin:warehouse_dimservice_changelist"),
-                #},
-                #{
-                #    "title": _("Dim Sentiment"),
-                #    "link": reverse_lazy("admin:warehouse_dimsentiment_changelist"),
-                #},
-                #{
-                #    "title": _("Dim Student"),
-                #    "link": reverse_lazy("admin:warehouse_dimstudent_changelist"),
-                #},
-                #{
-                #    "title": _("Dim Teacher"),
-                #    "link": reverse_lazy("admin:warehouse_dim_teacher_changelist"),
-                #},
-            ],
-        },
+    "TABS": [
         {
             "models": [
                 "auth.user",
@@ -535,31 +353,7 @@ UNFOLD = {
                 },
             ],
         },
-        {
-            "models": [
-                "django_celery_results.taskresult",
-                #"django_celery_results.groupresult",
-            ],
-            "items": [
-                {
-                    "title": _("Task Results"),
-                    "link": reverse_lazy("admin:django_celery_results_taskresult_changelist"),
-                    #filter: "status__exact=SUCCESS",
-                },
-                #{
-                #    "title": _("Group Results"),
-                #    "link": reverse_lazy("admin:django_celery_results_groupresult_changelist"),
-                    #filter: "status__exact=SUCCESS",
-                #},
-            ],
-        },
-
     ],
-
-    # Your callbacks here:
-    #"ENVIRONMENT": "system.views.environment_callback",
-    #"ENVIRONMENT_TITLE_PREFIX": None,
-    #"DASHBOARD_CALLBACK": "system.views.dashboard_callback",
 }
 # Celery settings
 CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"   # Redis as the broker

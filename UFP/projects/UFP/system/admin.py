@@ -1,6 +1,4 @@
 from django.contrib import admin
-from django.contrib.admin import AdminSite
-from django.utils.html import format_html
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.models import User, Group
@@ -8,8 +6,6 @@ from django.contrib.auth.models import User, Group
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
 
-from django.contrib.auth import get_user_model
-from simple_history.admin import SimpleHistoryAdmin
 from import_export.admin import ImportExportModelAdmin
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
@@ -34,7 +30,6 @@ admin.site.unregister(Group)
 # ------------------------------
 # Regular models with Unfold
 # ------------------------------
-from django.contrib import admin
 from datetime import date
 
 #Semester Filter
@@ -107,12 +102,6 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     export_form_class = ExportForm
 
 
-from django.urls import reverse
-from django.template.loader import render_to_string
-
-from django.urls import reverse
-from django.utils.html import format_html
-
 @admin.register(FactFeedback)
 class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = FactFeedbackResource
@@ -123,87 +112,20 @@ class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 
     change_list_template = "admin/warehouse/factfeedback/change_list.html"
 
+    # ?service=<id> is a plain admin lookup; Django filters the changelist by it.
     def changelist_view(self, request, extra_context=None):
-        try:
-            services = DimService.objects.all().order_by('service_name')
-            active_service = request.GET.get('service')
-
-            buttons = []
-            all_url = reverse('admin:warehouse_factfeedback_changelist')
-            is_all_active = not active_service
-
-            def btn_class(active):
-                base = "service-button"
-                if active:
-                    base += " active"
-                return base
-
-            # Build the buttons
-            buttons.append(f'<a href="{all_url}" class="{btn_class(is_all_active)}">All</a>')
-            for s in services:
-                url = f"{reverse('admin:warehouse_factfeedback_changelist')}?service={s.service_id}"
-                active = active_service == str(s.service_id)
-                buttons.append(f'<a href="{url}" class="{btn_class(active)}">{s.service_name}</a>')
-
-            # Pass buttons to template
-            button_html = f'<div class="service-buttons-container">{" ".join(buttons)}</div>'
-            extra_context = extra_context or {}
-            extra_context["service_buttons"] = format_html(button_html)
-
-            # Filter queryset
-            response = super().changelist_view(request, extra_context=extra_context)
-            if active_service and hasattr(response, "context_data"):
-                queryset = response.context_data["cl"].queryset
-                response.context_data["cl"].queryset = queryset.filter(service__service_id=active_service)
-            return response
-
-        except Exception as e:
-            print("Error in changelist_view:", e)
-            extra_context = extra_context or {}
-            extra_context["service_buttons"] = ""
-            return super().changelist_view(request, extra_context=extra_context)
+        extra_context = {
+            **(extra_context or {}),
+            "services": DimService.objects.order_by("service_name"),
+            "active_service": request.GET.get("service", ""),
+        }
+        return super().changelist_view(request, extra_context=extra_context)
 
 
 
-#@admin.register(DimService)
-#class DimServiceAdmin(ModelAdmin, ImportExportModelAdmin):
-#    resource_class = DimServiceResource
-#    list_display = ('service_id', 'service_name')
-#   search_fields = ('service_name',)
-#    actions = ['export']
-#    import_form_class = ImportForm
-#   export_form_class = ExportForm
-#@admin.register(DimSentiment)
-#class DimSentimentAdmin(ModelAdmin, ImportExportModelAdmin):
-#    resource_class = DimSentimentResource
-#    list_display = ('sentiment_id', 'label')
-#    search_fields = ('label',)
-#    actions = ['export']
-#    import_form_class = ImportForm
-#    export_form_class = ExportForm
-#@admin.register(DimStudent)
-#class DimStudentAdmin(ModelAdmin, ImportExportModelAdmin):
-#    resource_class = DimStudentResource
-#    list_display = ('student_id', 'student_name', 'program_id', 'program_name')
-#    search_fields = ('student_name', 'student_id')
-#    list_filter = ('program_name',)
-#    actions = ['export']
-#    import_form_class = ImportForm
-#    export_form_class = ExportForm
-#@admin.register(dim_teacher)
-#class DimTeacherAdmin(ModelAdmin, ImportExportModelAdmin):
-#    resource_class = DimTeacherResource
-#    list_display = ('teacher_id', 'teacher_name', 'department_name', 'program_name')
-#    search_fields = ('teacher_name', 'teacher_id')
-#    list_filter = ('department_name', 'program_name')
-#    actions = ['export']
-#    import_form_class = ImportForm
-#   export_form_class = ExportForm
 # ------------------------------
 # for the admin
 # ------------------------------
-User = get_user_model()
-
 @admin.register(User)
 class UserAdmin(BaseUserAdmin, ModelAdmin):
     # Forms loaded from `unfold.forms`
@@ -214,13 +136,6 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, ModelAdmin):
     pass
-
-#@admin.register(User)
-class UserAdmin(SimpleHistoryAdmin, ModelAdmin):
-    pass
-
-#class ConstanceConfigAdmin(ConstanceAdmin):
-#    pass
 
 
 
@@ -246,9 +161,6 @@ class StudentActivityLogAdmin(ModelAdmin):
 # ------------------------------
 # Celery tasks
 # ------------------------------
-# admin.py
-from django.contrib import admin
-from unfold.admin import ModelAdmin
 from unfold.widgets import UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget
 
 from django_celery_beat.models import (
@@ -305,19 +217,11 @@ class ClockedScheduleAdmin(BaseClockedScheduleAdmin, ModelAdmin):
     pass
 
 
-from django_celery_results.models import TaskResult, GroupResult
+from django_celery_results.models import TaskResult
 from django_celery_results.admin import TaskResultAdmin as DefaultTaskResultAdmin
-#from django_celery_results.admin import GroupResultAdmin as DefaultGroupResultAdmin
 
 admin.site.unregister(TaskResult)
-
-from django_celery_results.models import TaskResult
 
 @admin.register(TaskResult)
 class TaskResultAdmin(DefaultTaskResultAdmin, ModelAdmin):
     list_filter = ('status', 'date_done', 'task_name', 'result')
-
-#admin.site.unregister(GroupResult)
-#@admin.register(GroupResult)
-#class GroupResultAdmin(DefaultGroupResultAdmin, ModelAdmin):
-#    list_filter = ('group_id', 'result', 'date_done')

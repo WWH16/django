@@ -69,7 +69,10 @@
 <div class="flex flex-wrap items-center gap-2">
     {{ block.super }}
     <div class="service-buttons-container">
-        {{ service_buttons|safe }}
+        <a href="?" class="service-button{% if not active_service %} active{% endif %}">All</a>
+        {% for s in services %}
+        <a href="?service={{ s.service_id }}" class="service-button{% if active_service == s.service_id|stringformat:'s' %} active{% endif %}">{{ s.service_name }}</a>
+        {% endfor %}
     </div>
 </div>
 {% endblock %}

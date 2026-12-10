@@ -1,4 +1,4 @@
-from celery import shared_task, chain, group
+from celery import shared_task
 from system.models import Student, StudentFeedback
 from warehouse.models import DimStudent, FactFeedback, DimService, DimSentiment
 from django.db import transaction
@@ -10,16 +10,11 @@ from wordcloud import WordCloud
 
 # -------------------------
 # 0️⃣ Load local SVM + TFIDF pipeline
+# Its "preprocess" step (warehouse.text_preprocessor.TextPreprocessor, stopwords included) cleans the text.
 # -------------------------
 MODEL_PATH = os.path.join(settings.BASE_DIR, "warehouse", "model", "sentiment_pipeline.pkl")
 svm_pipeline = load(MODEL_PATH)
 print(f"SVM + TFIDF pipeline loaded from {MODEL_PATH}")
-
-# Load stopwords for TextPreprocessor
-STOPWORDS_PATH = os.path.join(settings.BASE_DIR, "warehouse", "model", "STOPWORD", "stop_words.txt")
-from warehouse.text_preprocessor import TextPreprocessor
-tp = TextPreprocessor(stopwords_path=STOPWORDS_PATH)
-print(f"TextPreprocessor initialized with stopwords from {STOPWORDS_PATH}")
 
 # Map model predictions to labels
 SENTIMENT_LABELS = {
@@ -29,30 +24,14 @@ SENTIMENT_LABELS = {
 }
 
 def get_sentiment_label(text):
-    """Predict sentiment using local SVM pipeline after preprocessing."""
+    """Predict sentiment using the local SVM pipeline."""
     try:
-        # Preprocess text first
-        cleaned_text = tp.transform([text])[0]  # tp is your TextPreprocessor
-        pred = svm_pipeline.predict([cleaned_text])[0]
+        pred = svm_pipeline.predict([text])[0]
         return SENTIMENT_LABELS.get(pred, "Unknown")
     except Exception as e:
         print(f"Error predicting sentiment for '{text[:50]}...': {e}")
         return "Unknown"
 
-
-# -------------------------
-# Helper: clean texts for WordCloud using pipeline's preprocessor
-# -------------------------
-def clean_texts_for_wordcloud(text_list):
-    try:
-        preprocessor = svm_pipeline.named_steps.get("preprocess")
-        if not preprocessor:
-            return text_list  # fallback: raw text
-        return preprocessor.transform(text_list)
-    except Exception as e:
-        print(f"Error cleaning texts for WordCloud: {e}")
-        return text_list
-    
 
 # -------------------------
 # 1️⃣ Sync new students
@@ -83,7 +62,7 @@ def sync_students_task():
 # -------------------------
 # 2️⃣ Process Student Feedback
 # -------------------------
-def run_feedback_to_warehouse_task(*args, **kwargs):
+def run_feedback_to_warehouse_task():
     processed_comments = set(FactFeedback.objects.values_list('comments', flat=True))
     new_feedbacks = StudentFeedback.objects.exclude(comments__in=processed_comments)
 
@@ -97,89 +76,52 @@ def run_feedback_to_warehouse_task(*args, **kwargs):
 
     for fb in new_feedbacks:
         sentiment_label = get_sentiment_label(fb.comments)
-
-        # Cache DimSentiment objects
         if sentiment_label not in dim_sentiments_cache:
-            sentiment_obj, _ = DimSentiment.objects.get_or_create(label=sentiment_label)
-            dim_sentiments_cache[sentiment_label] = sentiment_obj
-        else:
-            sentiment_obj = dim_sentiments_cache[sentiment_label]
+            dim_sentiments_cache[sentiment_label] = DimSentiment.objects.get_or_create(label=sentiment_label)[0]
 
-        # Cache DimService objects
         service_name = fb.service.serviceName
         if service_name not in dim_services_cache:
-            service_obj, _ = DimService.objects.get_or_create(service_name=service_name)
-            dim_services_cache[service_name] = service_obj
-        else:
-            service_obj = dim_services_cache[service_name]
-
-        student_obj = dim_students_cache.get(fb.student.studentID) if fb.student else None
+            dim_services_cache[service_name] = DimService.objects.get_or_create(service_name=service_name)[0]
 
         feedback_objs.append(
             FactFeedback(
-                student=student_obj,
-                service=service_obj,
-                sentiment=sentiment_obj,
+                student=dim_students_cache.get(fb.student.studentID) if fb.student else None,
+                service=dim_services_cache[service_name],
+                sentiment=dim_sentiments_cache[sentiment_label],
                 timestamp=fb.timestamp,
                 comments=fb.comments,
                 comment_length=len(fb.comments)
             )
         )
 
-    if feedback_objs:
-        with transaction.atomic():
-            FactFeedback.objects.bulk_create(feedback_objs)
+    with transaction.atomic():
+        FactFeedback.objects.bulk_create(feedback_objs)
 
     return f"Processed {len(feedback_objs)} feedback entries into warehouse."
 
 # -------------------------
-# 4️⃣ Chain tasks
+# 3️⃣ Chain tasks
 # -------------------------
 @shared_task
 def Process_all_Data(*args, **kwargs):
-    # 1️⃣ Sync new students
     student_result = sync_students_task()
     print(student_result)
 
-    # 2️⃣ Process new student feedback
     feedback_result = run_feedback_to_warehouse_task()
     print(feedback_result)
 
-    # 4️⃣ Determine if WordClouds should be generated
-    feedback_has_new = "No new feedback" not in feedback_result
-    teacher_has_new = False
-    if feedback_has_new or teacher_has_new:
-        # Only generate WordClouds if there is new data
-        wc_tasks = []
-        if feedback_has_new:
-            wc_tasks.append(generate_feedback_wordcloud_task.s())
-
-        # Execute WordCloud tasks in parallel asynchronously
-        from celery import group
-        group(wc_tasks).apply_async()
-        print("WordCloud generation tasks dispatched.")
+    # Regenerate the WordCloud only when there is new feedback
+    if "No new feedback" not in feedback_result:
+        generate_feedback_wordcloud_task.delay()
+        print("WordCloud generation task dispatched.")
     else:
-        print("No new feedback or teacher evaluations. Skipping WordCloud generation.")
+        print("No new feedback. Skipping WordCloud generation.")
 
-    return "Sync + feedback + teacher evaluations + wordclouds processed."
+    return "Sync + feedback + wordclouds processed."
 
-
-
-# -------------------------
-# 5️⃣ Cleanup invalid sentiments
-# -------------------------
-def cleanup_invalid_sentiments():
-    invalid_labels = ['text', 'sentiment', '']
-    invalid_sentiments = DimSentiment.objects.filter(label__in=invalid_labels)
-    count = invalid_sentiments.count()
-    if count > 0:
-        unknown_sentiment, _ = DimSentiment.objects.get_or_create(label="Unknown")
-        FactFeedback.objects.filter(sentiment__in=invalid_sentiments).update(sentiment=unknown_sentiment)
-        invalid_sentiments.delete()
-    return f"Cleaned up {count} invalid sentiment records."
 
 # -------------------------
-# 6 WordCloud tasks
+# 4️⃣ WordCloud tasks
 # -------------------------
 def generate_wordcloud(text_list, filename):
     if not text_list:
@@ -198,7 +140,7 @@ def generate_feedback_wordcloud_task():
     all_comments = [fb.comments for fb in StudentFeedback.objects.all() if fb.comments]
     if not all_comments:
         return "No feedback to generate WordCloud."
-    cleaned_comments = clean_texts_for_wordcloud(all_comments)  # ✅ use pipeline preprocessor
+    cleaned_comments = svm_pipeline.named_steps["preprocess"].transform(all_comments)
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"feedback_wordcloud_{timestamp}.png"
     return generate_wordcloud(cleaned_comments, filename)
