@@ -467,15 +467,8 @@ async function applyCurrentFilters() {
     const yearFilter = document.getElementById('year-filter');
     const semesterFilter = document.getElementById('semester-filter');
 
-    let activeYear = yearFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
-    let activeSemester = semesterFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
-
-    if (activeSemester && activeSemester !== 'all') {
-      activeSemester = activeSemester.replace(/[^\d]/g, '');
-      if (!activeSemester || activeSemester === '') {
-        activeSemester = 'all';
-      }
-    }
+    const activeYear = yearFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
+    const activeSemester = semesterFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
 
     currentFilters.year = activeYear;
     currentFilters.semester = activeSemester;
