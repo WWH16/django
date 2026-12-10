@@ -1,43 +1,20 @@
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const sidebar = document.getElementById('studentSidebar');
-    const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
-    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const desktop = window.matchMedia('(min-width: 992px)');
 
-    function isMobile() {
-        return window.innerWidth <= 991.98;
-    }
-
-    function setMobileOpen(open) {
-        sidebar.classList.toggle('mobile-visible', open);
-        sidebarBackdrop.classList.toggle('mobile-visible', open);
-        document.body.classList.toggle('sidebar-open', open);
-        sidebarToggleBtn.classList.toggle('active', open);
-    }
-
-    sidebarToggleBtn.addEventListener('click', function() {
-        if (isMobile()) {
-            setMobileOpen(!sidebar.classList.contains('mobile-visible'));
+    toggleBtn.addEventListener('click', function () {
+        if (desktop.matches) {
+            toggleBtn.classList.toggle('active', sidebar.classList.toggle('collapsed'));
         } else {
-            sidebarToggleBtn.classList.toggle('active', sidebar.classList.toggle('collapsed'));
+            bootstrap.Offcanvas.getOrCreateInstance(sidebar).toggle();
         }
     });
-
-    sidebarBackdrop.addEventListener('click', () => setMobileOpen(false));
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') setMobileOpen(false);
-    });
-
-    window.addEventListener('resize', function() {
-        if (!isMobile()) {
-            setMobileOpen(false);
-            sidebar.classList.remove('collapsed');
-        }
-    });
-
-    sidebar.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', function() {
-            if (isMobile()) setMobileOpen(false);
-        });
+    sidebar.addEventListener('show.bs.offcanvas', () => toggleBtn.classList.add('active'));
+    sidebar.addEventListener('hide.bs.offcanvas', () => toggleBtn.classList.remove('active'));
+    desktop.addEventListener('change', function () {
+        bootstrap.Offcanvas.getInstance(sidebar)?.hide();
+        sidebar.classList.remove('collapsed');
+        toggleBtn.classList.remove('active');
     });
 });

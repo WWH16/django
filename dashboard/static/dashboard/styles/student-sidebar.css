@@ -9,7 +9,7 @@ body {
   background: #006600;
   color: #fff;
   min-height: 56px;
-  z-index: 1040;
+  z-index: 1050;
 }
 
 .student-navbar .navbar-brand, 
@@ -36,9 +36,9 @@ body {
   left: 0;
   min-height: 100vh;
   width: 220px;
-  background: #006600;
+  background: #006600 !important;
   color: #fff;
-  transition: width 0.3s ease;
+  transition: width 0.3s ease, transform 0.3s ease;
   z-index: 1050;
   display: flex;
   flex-direction: column;
@@ -164,44 +164,14 @@ body {
   margin-left: 60px;
 }
 
-.sidebar-backdrop {
-  display: none;
-  position: fixed;
-  top: 56px;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0,0,0,0.5);
-  z-index: 1049;
-  backdrop-filter: blur(2px);
-}
-
 @media (max-width: 991.98px) {
-  .sidebar {
-    left: -220px;
+  .sidebar.offcanvas-lg {
+    top: 56px;
     width: 220px;
-    transition: left 0.3s ease;
   }
-  
-  .sidebar.mobile-visible {
-    left: 0;
-  }
-  
-  .sidebar-backdrop.mobile-visible {
-    display: block;
-  }
-  
+
   .main-content {
     margin-left: 0;
-  }
-  
-  body.sidebar-open {
-    overflow: hidden;
-  }
-  
-  .sidebar.mobile-visible .sidebar-text {
-    opacity: 1;
-    width: auto;
   }
 }
 
