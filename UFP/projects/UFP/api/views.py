@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
@@ -21,6 +22,7 @@ def _in_semester(qs, semester):
     return qs.filter(timestamp__month__gte=start, timestamp__month__lte=end)
 
 
+@staff_member_required
 @require_GET
 def osas_sentiment_dashboard(request):
     key = (request.GET.get("range") or "all").lower()
@@ -90,6 +92,7 @@ def osas_sentiment_dashboard(request):
     })
 
 
+@staff_member_required
 @require_GET
 def recent_osas_feedback(request):
     """
@@ -119,6 +122,7 @@ def recent_osas_feedback(request):
     ], safe=False)
 
 
+@staff_member_required
 @require_GET
 def service_feedback_by_semester(request):
     year = request.GET.get("year")
