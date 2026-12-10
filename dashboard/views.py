@@ -6,6 +6,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.utils.timezone import localtime
@@ -71,13 +72,14 @@ def give_feedback(request):
 def edit_student_profile(request):
     form = ProfileForm(request.POST, instance=request.user)
     if not form.is_valid():
-        messages.error(request, "Please enter a valid name and email.")
+        messages.error(request, " ".join(error for errors in form.errors.values() for error in errors))
     elif not form.has_changed():
         messages.info(request, "No changes to update.")
     else:
-        user = form.save()
-        columns = {"first_name": "studentName", "email": "email"}
-        Student.objects.filter(studentID=user.username).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
+        with transaction.atomic():
+            user = form.save()
+            columns = {"first_name": "studentName", "email": "email"}
+            Student.objects.filter(studentID=user.username).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
         log_activity(user, "ProfileUpdated")
         messages.success(request, "Profile updated.")
     return redirect("profile")

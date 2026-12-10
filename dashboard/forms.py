@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 
-from system.models import StudentFeedback
+from system.models import Student, StudentFeedback
 
 
 class FeedbackForm(forms.ModelForm):
@@ -19,3 +19,9 @@ class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "email"]
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        if Student.objects.filter(email__iexact=email).exclude(studentID=self.instance.username).exists():
+            raise forms.ValidationError("This email is already used by another student.")
+        return email
