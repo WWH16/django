@@ -3,9 +3,9 @@ from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
+from system.models import SEMESTER_MONTHS, in_semester
 from warehouse.models import FactFeedback
 
-SEMESTER_MONTHS = {"1": (8, 12), "2": (1, 5)}
 SENTIMENT_COUNTS = {
     label.lower(): Count("pk", filter=Q(sentiment__label=label))
     for label in ("Positive", "Neutral", "Negative")
@@ -14,11 +14,6 @@ SENTIMENT_COUNTS = {
 
 def _pct(n, d):
     return round(n / d * 100) if d else 0
-
-
-def _in_semester(qs, semester):
-    start, end = SEMESTER_MONTHS[semester]
-    return qs.filter(timestamp__month__gte=start, timestamp__month__lte=end)
 
 
 @staff_member_required
@@ -70,7 +65,7 @@ def recent_osas_feedback(request):
         except ValueError:
             pass
     if semester in SEMESTER_MONTHS:
-        qs = _in_semester(qs, semester)
+        qs = in_semester(qs, semester)
 
     return JsonResponse([
         {
@@ -101,7 +96,7 @@ def service_feedback_by_semester(request):
         feedbacks = feedbacks.filter(timestamp__year=year)
 
     if semester in SEMESTER_MONTHS:
-        feedbacks = _in_semester(feedbacks, semester)
+        feedbacks = in_semester(feedbacks, semester)
     elif semester is not None:
         return JsonResponse({"error": "Invalid semester. Use ?semester=1|2."}, status=400)
 

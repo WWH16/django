@@ -96,3 +96,11 @@ def log_login(sender, user, **kwargs):
 @receiver(user_logged_out)
 def log_logout(sender, user, **kwargs):
     log_activity(user, "StudentLoggedOut")
+
+
+SEMESTER_MONTHS = {"1": (8, 12), "2": (1, 5)}
+
+
+def in_semester(queryset, semester):
+    start, end = SEMESTER_MONTHS[semester]
+    return queryset.filter(timestamp__month__gte=start, timestamp__month__lte=end)
