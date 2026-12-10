@@ -1,16 +1,20 @@
+from pathlib import Path
+
 from celery import shared_task
-from system.models import Student, StudentFeedback
-from warehouse.models import DimStudent, FactFeedback, DimService, DimSentiment
-from django.db import transaction
+from celery.utils.log import get_task_logger
 from django.conf import settings
-import datetime
-import os
+from django.db.models import F
 from joblib import load
 from wordcloud import WordCloud
 
-MODEL_PATH = os.path.join(settings.BASE_DIR, "warehouse", "model", "sentiment_pipeline.pkl")
+from system.models import Student, StudentFeedback
+from warehouse.models import WORDCLOUD_PATH, DimSentiment, DimService, DimStudent, FactFeedback
+
+logger = get_task_logger(__name__)
+
+MODEL_PATH = Path(settings.BASE_DIR, "warehouse", "model", "sentiment_pipeline.pkl")
 svm_pipeline = load(MODEL_PATH)
-print(f"SVM + TFIDF pipeline loaded from {MODEL_PATH}")
+logger.info("SVM + TFIDF pipeline loaded from %s", MODEL_PATH)
 
 SENTIMENT_LABELS = {
     1: "Positive",
@@ -18,111 +22,72 @@ SENTIMENT_LABELS = {
     3: "Negative"
 }
 
-def get_sentiment_label(text):
-    """Predict sentiment using the local SVM pipeline."""
-    try:
-        pred = svm_pipeline.predict([text])[0]
-        return SENTIMENT_LABELS.get(pred, "Unknown")
-    except Exception as e:
-        print(f"Error predicting sentiment for '{text[:50]}...': {e}")
-        return "Unknown"
-
 
 def sync_students_task():
-    existing_ids = set(DimStudent.objects.values_list('student_id', flat=True))
-    new_students = Student.objects.exclude(studentID__in=existing_ids)
+    rows = Student.objects.exclude(studentID__in=DimStudent.objects.values("student_id")).values(
+        "program_id",
+        student_id=F("studentID"),
+        student_name=F("studentName"),
+        program_name=F("program__programName"),
+        department_id=F("program__department__departmentID"),
+        department_name=F("program__department__departmentName"),
+    )
+    created = DimStudent.objects.bulk_create(DimStudent(**row) for row in rows)
+    return f"Synced {len(created)} new students."
 
-    dim_students = []
-    for s in new_students:
-        dim_students.append(
-            DimStudent(
-                student_id=s.studentID,
-                student_name=s.studentName,
-                program_id=s.program.programID if s.program else None,
-                program_name=s.program.programName if s.program else None,
-                department_id=s.program.department.departmentID if s.program and s.program.department else None,
-                department_name=s.program.department.departmentName if s.program and s.program.department else None,
-            )
-        )
-
-    if dim_students:
-        with transaction.atomic():
-            DimStudent.objects.bulk_create(dim_students)
-
-    return f"Synced {len(dim_students)} new students."
 
 def run_feedback_to_warehouse_task():
-    processed_comments = set(FactFeedback.objects.values_list('comments', flat=True))
-    new_feedbacks = StudentFeedback.objects.exclude(comments__in=processed_comments)
+    processed = FactFeedback.objects.exclude(comments=None).values("comments")
+    new_feedbacks = list(StudentFeedback.objects.exclude(comments__in=processed).select_related("service"))
+    if not new_feedbacks:
+        return 0
 
-    if not new_feedbacks.exists():
-        return "No new feedback to process."
+    predictions = svm_pipeline.predict([fb.comments for fb in new_feedbacks])
+    students = {s.student_id: s for s in DimStudent.objects.all()}
+    sentiments = {}
+    services = {}
+    facts = []
+    for fb, prediction in zip(new_feedbacks, predictions):
+        label = SENTIMENT_LABELS.get(prediction, "Unknown")
+        if label not in sentiments:
+            sentiments[label] = DimSentiment.objects.get_or_create(label=label)[0]
+        name = fb.service.serviceName
+        if name not in services:
+            services[name] = DimService.objects.get_or_create(service_name=name)[0]
+        facts.append(FactFeedback(
+            student=students.get(fb.student_id),
+            service=services[name],
+            sentiment=sentiments[label],
+            timestamp=fb.timestamp,
+            comments=fb.comments,
+            comment_length=len(fb.comments),
+        ))
 
-    feedback_objs = []
-    dim_sentiments_cache = {}
-    dim_services_cache = {}
-    dim_students_cache = {s.student_id: s for s in DimStudent.objects.all()}
+    FactFeedback.objects.bulk_create(facts)
+    return len(facts)
 
-    for fb in new_feedbacks:
-        sentiment_label = get_sentiment_label(fb.comments)
-        if sentiment_label not in dim_sentiments_cache:
-            dim_sentiments_cache[sentiment_label] = DimSentiment.objects.get_or_create(label=sentiment_label)[0]
-
-        service_name = fb.service.serviceName
-        if service_name not in dim_services_cache:
-            dim_services_cache[service_name] = DimService.objects.get_or_create(service_name=service_name)[0]
-
-        feedback_objs.append(
-            FactFeedback(
-                student=dim_students_cache.get(fb.student.studentID) if fb.student else None,
-                service=dim_services_cache[service_name],
-                sentiment=dim_sentiments_cache[sentiment_label],
-                timestamp=fb.timestamp,
-                comments=fb.comments,
-                comment_length=len(fb.comments)
-            )
-        )
-
-    with transaction.atomic():
-        FactFeedback.objects.bulk_create(feedback_objs)
-
-    return f"Processed {len(feedback_objs)} feedback entries into warehouse."
 
 @shared_task
 def Process_all_Data(*args, **kwargs):
-    student_result = sync_students_task()
-    print(student_result)
+    logger.info(sync_students_task())
+    processed = run_feedback_to_warehouse_task()
+    logger.info("Processed %s feedback entries into warehouse.", processed)
 
-    feedback_result = run_feedback_to_warehouse_task()
-    print(feedback_result)
-
-    if "No new feedback" not in feedback_result:
+    if processed:
         generate_feedback_wordcloud_task.delay()
-        print("WordCloud generation task dispatched.")
-    else:
-        print("No new feedback. Skipping WordCloud generation.")
+        logger.info("WordCloud generation task dispatched.")
 
     return "Sync + feedback + wordclouds processed."
 
 
-def generate_wordcloud(text_list, filename):
-    if not text_list:
-        return None
-    text = " ".join(text_list)
-    wordcloud = WordCloud(width=800, height=400, background_color="white", colormap="Greens").generate(text)
-    output_dir = os.path.join(settings.MEDIA_ROOT, "wordclouds")
-    os.makedirs(output_dir, exist_ok=True)
-    output_path = os.path.join(output_dir, filename)
-    wordcloud.to_file(output_path)
-    print(f"WordCloud saved at {output_path}")
-    return os.path.join(settings.MEDIA_URL, "wordclouds", filename).replace("\\", "/")
-
 @shared_task
 def generate_feedback_wordcloud_task():
-    all_comments = [fb.comments for fb in StudentFeedback.objects.all() if fb.comments]
-    if not all_comments:
+    comments = list(StudentFeedback.objects.exclude(comments="").values_list("comments", flat=True))
+    if not comments:
         return "No feedback to generate WordCloud."
-    cleaned_comments = svm_pipeline.named_steps["preprocess"].transform(all_comments)
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"feedback_wordcloud_{timestamp}.png"
-    return generate_wordcloud(cleaned_comments, filename)
+    text = " ".join(svm_pipeline.named_steps["preprocess"].transform(comments))
+    path = Path(settings.MEDIA_ROOT, WORDCLOUD_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    WordCloud(width=800, height=400, background_color="white", colormap="Greens").generate(text).to_file(path)
+    logger.info("WordCloud saved at %s", path)
+    return str(path)

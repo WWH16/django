@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import admin, messages
@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
 from system.models import Service, Student, StudentActivityLog, StudentFeedback, log_activity
+from warehouse.models import WORDCLOUD_PATH
 
 from .forms import FeedbackForm, ProfileForm
 
@@ -81,15 +82,8 @@ def edit_student_profile(request):
 
 @staff_member_required
 def admin_osas_services(request):
-    wc_folder = os.path.join(settings.MEDIA_ROOT, "wordclouds")
-    latest_wc = None
-
-    if os.path.exists(wc_folder):
-        files = [f for f in os.listdir(wc_folder) if f.startswith("feedback_wordcloud")]
-        if files:
-            latest_wc = max(files, key=lambda f: os.path.getctime(os.path.join(wc_folder, f)))
-
-    wc_url = os.path.join(settings.MEDIA_URL, "wordclouds", latest_wc).replace("\\", "/") if latest_wc else None
+    wordcloud = Path(settings.MEDIA_ROOT, WORDCLOUD_PATH)
+    wc_url = f"{settings.MEDIA_URL}{WORDCLOUD_PATH}?v={int(wordcloud.stat().st_mtime)}" if wordcloud.exists() else None
 
     last_task = TaskResult.objects.filter(
         task_name__icontains='Process_all_Data',

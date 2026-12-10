@@ -1,7 +1,6 @@
 from django.db import models
-import uuid
-from datetime import datetime
-from django.utils import timezone
+
+WORDCLOUD_PATH = "wordclouds/feedback_wordcloud.png"
 
 class DimStudent(models.Model):
     student_id = models.CharField(max_length=50, primary_key=True)
