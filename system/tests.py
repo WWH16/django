@@ -1,0 +1,56 @@
+from datetime import datetime
+
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.utils import timezone
+
+from system.models import Semester, Service, StudentFeedback, in_semester
+
+
+class SemesterTests(TestCase):
+    def test_default_semesters_are_seeded(self):
+        self.assertEqual(
+            list(Semester.objects.values_list("term", "start_month", "end_month")), [(1, 8, 12), (2, 1, 5)]
+        )
+
+    def test_months_wrap_past_december(self):
+        self.assertEqual(Semester(term=1, start_month=11, end_month=2).months(), [11, 12, 1, 2])
+
+    def test_overlapping_months_are_rejected(self):
+        second = Semester.objects.get(term=2)
+        second.start_month = 12
+        with self.assertRaises(ValidationError):
+            second.full_clean()
+
+    def test_in_semester_follows_edited_months(self):
+        Semester.objects.filter(term=1).update(start_month=9)
+        service = Service.objects.create(serviceName="Library")
+        for month in (8, 9):
+            StudentFeedback.objects.create(
+                service=service, comments=str(month), timestamp=timezone.make_aware(datetime(2025, month, 15))
+            )
+        feedback = in_semester(StudentFeedback.objects.all(), "1")
+        self.assertEqual(list(feedback.values_list("comments", flat=True)), ["9"])
+
+
+class SemesterAdminTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        self.first = Semester.objects.get(term=1)
+        self.url = f"/admin/system/semester/{self.first.pk}/change/"
+
+    def test_months_are_edited_with_pickers(self):
+        response = self.client.post(self.url, {"start_month": 9, "end_month": 12})
+        self.assertEqual(response.status_code, 302)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.start_month, 9)
+        self.assertContains(self.client.get("/admin/system/studentfeedback/"), "1st Semester (September–December)")
+
+    def test_overlap_is_shown_as_form_error(self):
+        response = self.client.post(self.url, {"start_month": 1, "end_month": 12})
+        self.assertContains(response, "These months overlap the 2nd Semester.")
+
+    def test_terms_cannot_be_added_or_deleted(self):
+        self.assertEqual(self.client.get("/admin/system/semester/add/").status_code, 403)
+        self.assertEqual(self.client.get(f"/admin/system/semester/{self.first.pk}/delete/").status_code, 403)
