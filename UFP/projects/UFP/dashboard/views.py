@@ -5,6 +5,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
 from django.utils.timezone import localtime
@@ -170,33 +171,17 @@ def admin_osas_services(request):
 @login_required
 def change_password(request):
     if request.method == 'POST':
-        old_password = request.POST.get('old_password')
-        new_password1 = request.POST.get('new_password1')
-        new_password2 = request.POST.get('new_password2')
-        user = request.user
-
-        if not user.check_password(old_password):
-            messages.error(request, 'Current password is incorrect.')
-        elif new_password1 != new_password2:
-            messages.error(request, 'New passwords do not match.')
-        elif not new_password1:
-            messages.error(request, 'New password cannot be empty.')
-        else:
-            user.set_password(new_password1)
-            user.save()
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
             update_session_auth_hash(request, user)  # Keep user logged in
-
-            # Log the password change
-            try:
-                student = Student.objects.get(studentID=user.username)
-                StudentActivityLog.objects.create(
-                    student=student,
-                    activity_type='PasswordChanged',
-                )
-            except Student.DoesNotExist:
-                print(f"⚠ No Student record for username={user.username}")
-
+            student = Student.objects.filter(studentID=user.username).first()
+            if student:
+                StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')
             messages.success(request, 'Your password was changed successfully.')
             return redirect('profile')
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
 
     return render(request, 'studentDashboard/change_password.html')

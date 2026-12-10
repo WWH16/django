@@ -1,7 +1,8 @@
-import json
+import uuid
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
+from django.contrib.auth.views import PasswordResetConfirmView
 from django.contrib import messages
 from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.models import ContentType
@@ -173,166 +174,26 @@ def get_programs_by_department(request, department_id):
     programs = Program.objects.filter(department_id=department_id).values('programID', 'programName')
     return JsonResponse({'programs': list(programs)})
 
-from django.shortcuts import render
-from django.urls import reverse
-from django.core.mail import EmailMultiAlternatives
-from django.dispatch import receiver
-from django.template.loader import render_to_string
-from django_rest_passwordreset.signals import reset_password_token_created
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import status
-from django.contrib.auth import update_session_auth_hash
-import logging
+class ResetConfirmView(PasswordResetConfirmView):
+    template_name = 'accounts/email/password_reset_confirm.html'
 
-logger = logging.getLogger(__name__)
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        student = Student.objects.filter(studentID=form.user.username).first()
+        if student:
+            StudentActivityLog.objects.create(student=student, activity_type='PasswordChanged')
+        return response
 
-# ------------------------------
-# Reset password confirmation page
-# ------------------------------
-from django.shortcuts import render
-from django.urls import reverse
-from rest_framework.test import APIClient
-def password_reset_form_view(request):
-    """
-    Handles the password reset form submission.
-    """
-    # DRF password reset API endpoint
-    api_url = reverse('password_reset:reset-password-request')
-
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-        except json.JSONDecodeError:
-            data = request.POST
-
-        email = data.get('email', '').strip()
-
-        # Validate email input
-        if not email:
-            return render(request, 'accounts/email/password_reset_form.html', {
-                'api_url': api_url,
-                'error': 'Please enter an email address.'
-            })
-
-        # Check if user exists
-        if not User.objects.filter(email=email).exists():
-            return render(request, 'accounts/email/password_reset_form.html', {
-                'api_url': api_url,
-                'error': 'No user found with that email address.'
-            })
-
-        # Call DRF password reset API without sending default email
-        client = APIClient()
-        response = client.post(api_url, {'email': email, 'send_email':False}, format='json')
-
-        if response.status_code in [200, 201]:  # Success
-            return redirect('password_reset_sent')  # Redirect to custom success page
-        else:
-            # Extract error from DRF response
-            error_msg = 'An error occurred. Please try again.'
-            try:
-                data = response.json()
-                if 'email' in data and len(data['email']) > 0:
-                    error_msg = data['email'][0]
-                elif 'non_field_errors' in data:
-                    error_msg = ' '.join(data['non_field_errors'])  
-            except Exception:
-                pass
-
-            return render(request, 'accounts/email/password_reset_form.html', {
-                'api_url': api_url,
-                'error': error_msg
-            })
-
-    # GET request: render the form
-    return render(request, 'accounts/email/password_reset_form.html', {'api_url': api_url})
-
-from django.shortcuts import render
-
-def reset_password_confirm_view(request):
-    """
-    Renders the password reset confirmation form.
-    Reads the token from the URL query parameters.
-    """
-    token = request.GET.get('token', '')
-    context = {'token': token}
-    return render(request, 'accounts/email/password_reset_confirm.html', context)
-
-
-
-
-# ------------------------------
-# Change password API (authenticated users)
-# ------------------------------
-from django.shortcuts import render, redirect
-from django.contrib.auth.models import User
-from django_rest_passwordreset.models import ResetPasswordToken
-
-def reset_password_confirm_view(request):
-    """
-    Renders and processes the password reset confirmation form.
-    """
-    token = request.GET.get('token', '')
-
-    if request.method == 'POST':
-        new_password = request.POST.get('new_password')
-        confirm_password = request.POST.get('new_password_confirmation')
-
-        if new_password != confirm_password:
-            return render(request, 'accounts/email/password_reset_confirm.html', {
-                'token': token,
-                'error': 'Passwords do not match.'
-            })
-
-        try:
-            reset_token = ResetPasswordToken.objects.get(key=token)
-            user = reset_token.user
-            user.set_password(new_password)
-            user.save()
-
-            # ✅ Log activity if this user is linked to a Student
-            try:
-                student = Student.objects.get(studentID=user.username)
-                StudentActivityLog.objects.create(
-                    student=student,
-                    activity_type='PasswordChanged'
-                )
-            except Student.DoesNotExist:
-                pass  # In case it's not a student (admin, etc.)
-
-            # remove the token so it can't be reused
-            reset_token.delete()
-
-            # redirect to complete page
-            return redirect('password_reset_complete')
-
-        except ResetPasswordToken.DoesNotExist:
-            return render(request, 'accounts/email/password_reset_confirm.html', {
-                'error': 'Invalid or expired token.'
-            })
-
-    # GET request → render the form
-    return render(request, 'accounts/email/password_reset_confirm.html', {'token': token})
-
-# guest logic
-# accounts/views.py
-# views.py
-import uuid
-from django.contrib.auth.models import User
-from django.contrib.auth import login
 
 def guest_login(request):
     guest_user = User.objects.create_user(
         username=f"guest_{uuid.uuid4().hex[:8]}",
         password=None,
     )
-    # optionally add to a "Guest" group
-    login(request, guest_user)
+    auth_login(request, guest_user)
     messages.success(
-        request, 
-        "You are now in Guest Mode.", 
+        request,
+        "You are now in Guest Mode.",
         extra_tags='Guest Mode'
     )
     request.session["guest_notified"] = True
