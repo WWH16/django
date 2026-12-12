@@ -710,7 +710,6 @@
 }
 
 .filter-option.reset {
-  color: var(--drawer-reset);
   font-weight: 500;
 }
 
