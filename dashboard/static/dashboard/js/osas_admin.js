@@ -2,15 +2,13 @@
   'use strict';
 
   let osasPieChart, osasBarChart;
-  let baselineData = null;
+  let currentData = null;
   let isBaselineLoading = false;
 
   let currentFilters = {
     year: 'all',
     semester: 'all'
   };
-
-  let cachedFilteredData = null;
 
   function buildBaselineApiUrl() {
     return new URL('/api/osas-sentiment-dashboard/', window.location.origin).toString();
@@ -46,11 +44,7 @@
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const data = await response.json();
-
-      cachedFilteredData = data;
-
-      return data;
+      return await response.json();
 
     } catch (error) {
       console.error('OSAS Filter API Error:', error);
@@ -235,6 +229,7 @@
 function renderCharts(data) {
   try {
     if (!data) return;
+    currentData = data;
 
     const CHART_COLORS = getChartColors();
 
@@ -481,7 +476,6 @@ async function applyCurrentFilters() {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       data = await response.json();
-      baselineData = data;
     } else {
       data = await fetchFilteredOsasData(activeYear, activeSemester);
     }
@@ -731,9 +725,9 @@ async function fetchRecentFeedback() {
 
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-      baselineData = await response.json();
-      renderBaseline(baselineData);
-      renderCharts(baselineData);
+      const data = await response.json();
+      renderBaseline(data);
+      renderCharts(data);
 
     } catch (err) {
       console.error('Failed to load baseline dashboard:', err);
@@ -851,10 +845,7 @@ async function fetchRecentFeedback() {
       const currentTheme = detectDarkMode();
       if (currentTheme === previousTheme) return;
       previousTheme = currentTheme;
-      setTimeout(() => {
-        if (baselineData) renderCharts(baselineData);
-        if (cachedFilteredData) renderCharts(cachedFilteredData);
-      }, 100);
+      setTimeout(() => renderCharts(currentData), 100);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
@@ -979,7 +970,7 @@ async function fetchRecentFeedback() {
           }
 
           const q = this.query.toLowerCase();
-          const services = (cachedFilteredData?.services || baselineData?.services || [])
+          const services = (currentData?.services || [])
             .filter(s => (s.name || s.service || '').toLowerCase().includes(q));
 
           this.items = services.map(s => ({
