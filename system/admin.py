@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.models import User, Group
+from django.db.models import Q
+from django.utils.text import smart_split
 
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
@@ -90,11 +92,19 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentFeedbackResource
     list_display = ('comments', 'service', 'timestamp')
     list_per_page = 25
-    search_fields = ('student__studentName', 'service__serviceName')
+    search_fields = ('student__studentName', 'student__studentID', 'service__serviceName')
     list_filter = ('service', 'sentiment', SemesterFilter)
     date_hierarchy = 'timestamp'
     import_form_class = ImportForm
     export_form_class = ExportForm
+
+    def get_search_results(self, request, queryset, search_term):
+        for word in smart_split(search_term):
+            word = word.strip("\"'")
+            students = Student.objects.filter(Q(studentName__icontains=word) | Q(studentID__startswith=word))
+            services = list(Service.objects.filter(serviceName__icontains=word))
+            queryset = queryset.filter(Q(student__in=students) | Q(service__in=services))
+        return queryset, False
 
 
 @admin.register(FactFeedback)

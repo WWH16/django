@@ -378,3 +378,30 @@ class MyFeedbackTests(TestCase):
 
     def test_empty_list_invites_a_first_entry(self):
         self.assertContains(self.client.get(self.url), "Nothing here yet")
+
+
+class FeedbackSearchTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        library, clinic = (Service.objects.create(serviceName=name) for name in ("Library", "Clinic"))
+        ana = Student.objects.create(studentID="22-0001", studentName="Ana Cruz")
+        ben = Student.objects.create(studentID="22-0002", studentName="Ben Reyes")
+        for student, service, comments in (
+            (ana, library, "ana-library"), (ana, clinic, "ana-clinic"),
+            (ben, library, "ben-library"), (None, clinic, "anonymous-clinic"),
+        ):
+            StudentFeedback.objects.create(student=student, service=service, comments=comments)
+
+    def test_search_by_name_id_service_or_a_mix(self):
+        expected = {
+            "ana cruz": ["ana-clinic", "ana-library"],
+            "22-0002": ["ben-library"],
+            "clinic": ["ana-clinic", "anonymous-clinic"],
+            "cruz library": ["ana-library"],
+            '"ana cruz"': ["ana-clinic", "ana-library"],
+            "nobody": [],
+        }
+        for text, comments in expected.items():
+            with self.subTest(text=text):
+                response = self.client.get(reverse("admin:system_studentfeedback_changelist"), {"q": text})
+                self.assertCountEqual([row.comments for row in response.context["cl"].result_list], comments)
