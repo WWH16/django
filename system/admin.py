@@ -68,6 +68,7 @@ class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentResource
     list_display = ('studentID', 'studentName','program')
     list_select_related = ('program',)
+    list_per_page = 25
     search_fields = ('studentName',)
     list_filter = ('program',)
     import_form_class = ImportForm
@@ -88,6 +89,7 @@ class ProgramAdmin(ModelAdmin):
 class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentFeedbackResource
     list_display = ('comments', 'service', 'timestamp')
+    list_per_page = 25
     search_fields = ('student__studentName', 'service__serviceName')
     list_filter = ('service', 'sentiment', SemesterFilter)
     date_hierarchy = 'timestamp'
@@ -100,6 +102,7 @@ class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = FactFeedbackResource
     list_display = ('service', 'comments', 'sentiment', 'timestamp')
     list_select_related = ('service', 'sentiment')
+    list_per_page = 25
     list_filter = ('service', 'sentiment', SemesterFilter)
     date_hierarchy = 'timestamp'
     import_form_class = ImportForm
@@ -122,6 +125,7 @@ class GroupAdmin(BaseGroupAdmin, ModelAdmin):
 @admin.register(StudentActivityLog)
 class StudentActivityLogAdmin(ModelAdmin):
     list_display = ('student', 'activity_type', 'timestamp')
+    list_per_page = 25
     list_filter = ('activity_type', 'timestamp')
     search_fields = ('student__studentName',)
     readonly_fields = ('logID', 'timestamp')

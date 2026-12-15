@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.contrib import admin
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -8,7 +9,9 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from system.models import Department, Program, Semester, Service, Student, StudentFeedback, in_semester
+from system.models import (
+    Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
+)
 from warehouse.models import DimSentiment, DimService, FactFeedback
 
 
@@ -102,3 +105,8 @@ class AdminSpeedTests(TestCase):
         response = self.client.get(reverse("admin:jsi18n"))
         self.assertContains(response, "django.gettext")
         self.assertIn("max-age=86400", response.headers["Cache-Control"])
+
+    def test_growing_lists_show_25_rows(self):
+        for model in (Student, StudentFeedback, StudentActivityLog, FactFeedback):
+            with self.subTest(model=model.__name__):
+                self.assertEqual(admin.site._registry[model].list_per_page, 25)
