@@ -4,11 +4,13 @@ from pathlib import Path
 from celery import shared_task
 from celery.utils.log import get_task_logger
 from django.conf import settings
-from django.db.models import Exists, F, OuterRef
+from django.db import transaction
+from django.db.models import Exists, F, OuterRef, Value
+from django.db.models.functions import Coalesce
 from joblib import load
 from wordcloud import WordCloud
 
-from system.models import Student, StudentFeedback
+from system.models import Service, Student, StudentFeedback
 from warehouse.models import WORDCLOUD_PATH, DimSentiment, DimService, DimStudent, FactFeedback
 
 logger = get_task_logger(__name__)
@@ -30,7 +32,7 @@ def sentiment_pipeline():
 
 
 def sync_students_task():
-    rows = Student.objects.exclude(studentID__in=DimStudent.objects.values("student_id")).values(
+    rows = Student.objects.values(
         "program_id",
         student_id=F("studentID"),
         student_name=F("studentName"),
@@ -38,32 +40,57 @@ def sync_students_task():
         department_id=F("program__department__departmentID"),
         department_name=F("program__department__departmentName"),
     )
-    created = DimStudent.objects.bulk_create((DimStudent(**row) for row in rows), ignore_conflicts=True)
-    return f"Synced {len(created)} new students."
+    students = DimStudent.objects.bulk_create(
+        [DimStudent(**row) for row in rows],
+        update_conflicts=True,
+        unique_fields=["student_id"],
+        update_fields=["student_name", "program_id", "program_name", "department_id", "department_name"],
+    )
+    return f"Synced {len(students)} students."
 
 
+def sync_services():
+    DimService.objects.bulk_create(
+        [DimService(source_service_id=s.pk, service_name=s.serviceName) for s in Service.objects.all()],
+        update_conflicts=True,
+        unique_fields=["source_service_id"],
+        update_fields=["service_name"],
+    )
+    return DimService.objects.exclude(source_service_id=None).in_bulk(field_name="source_service_id")
+
+
+def remove_outdated_facts():
+    unchanged = StudentFeedback.objects.annotate(student_key=Coalesce("student_id", Value(""))).filter(
+        pk=OuterRef("source_feedback_id"),
+        service_id=OuterRef("service__source_service_id"),
+        student_key=Coalesce(OuterRef("student_id"), Value("")),
+        comments=OuterRef("comments"),
+        timestamp=OuterRef("timestamp"),
+    )
+    return FactFeedback.objects.exclude(source_feedback_id=None).exclude(Exists(unchanged)).delete()[0]
+
+
+@transaction.atomic
 def run_feedback_to_warehouse_task():
+    services = sync_services()
+    removed = remove_outdated_facts()
     loaded = FactFeedback.objects.filter(source_feedback_id=OuterRef("pk"))
-    new_feedbacks = list(StudentFeedback.objects.filter(~Exists(loaded)).select_related("service"))
+    new_feedbacks = list(StudentFeedback.objects.filter(~Exists(loaded)))
     if not new_feedbacks:
-        return 0
+        return removed
 
     predictions = sentiment_pipeline().predict([fb.comments for fb in new_feedbacks])
     students = {s.student_id: s for s in DimStudent.objects.all()}
     sentiments = {}
-    services = {}
     facts = []
     for fb, prediction in zip(new_feedbacks, predictions):
         label = SENTIMENT_LABELS.get(prediction, "Unknown")
         if label not in sentiments:
             sentiments[label] = DimSentiment.objects.get_or_create(label=label)[0]
-        name = fb.service.serviceName
-        if name not in services:
-            services[name] = DimService.objects.get_or_create(service_name=name)[0]
         facts.append(FactFeedback(
             source_feedback_id=fb.pk,
             student=students.get(fb.student_id),
-            service=services[name],
+            service=services.get(fb.service_id),
             sentiment=sentiments[label],
             timestamp=fb.timestamp,
             comments=fb.comments,
@@ -71,16 +98,16 @@ def run_feedback_to_warehouse_task():
         ))
 
     FactFeedback.objects.bulk_create(facts, ignore_conflicts=True)
-    return len(facts)
+    return removed + len(facts)
 
 
 @shared_task
 def Process_all_Data(*args, **kwargs):
     logger.info(sync_students_task())
-    processed = run_feedback_to_warehouse_task()
-    logger.info("Processed %s feedback entries into warehouse.", processed)
+    changes = run_feedback_to_warehouse_task()
+    logger.info("Applied %s feedback changes to the warehouse.", changes)
 
-    if processed:
+    if changes:
         generate_feedback_wordcloud_task.delay()
         logger.info("WordCloud generation task dispatched.")
 

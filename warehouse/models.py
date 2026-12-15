@@ -19,6 +19,7 @@ class DimStudent(models.Model):
 
 class DimService(models.Model):
     service_id = models.AutoField(primary_key=True)
+    source_service_id = models.IntegerField(unique=True, null=True, blank=True)
     service_name = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
