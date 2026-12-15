@@ -116,13 +116,16 @@ class AdminSpeedTests(TestCase):
 
 
 class PasswordResetTests(TestCase):
-    def test_reset_is_refused_for_an_unknown_host(self):
-        User.objects.create_superuser("admin", "admin@example.com", None)
-        response = self.client.post(
-            reverse("password_reset_form_view"), {"email": "admin@example.com"}, headers={"Host": "evil.example"}
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(mail.outbox, [])
+    def test_reset_link_is_only_sent_for_a_known_host(self):
+        User.objects.create_superuser("admin", "admin@example.com", "correct-horse-battery")
+        for host, status, emails in (("evil.example", 400, 0), ("testserver", 302, 1)):
+            with self.subTest(host=host):
+                response = self.client.post(
+                    reverse("password_reset_form_view"), {"email": "admin@example.com"}, headers={"Host": host}
+                )
+                self.assertEqual(response.status_code, status)
+                self.assertEqual(len(mail.outbox), emails)
+        self.assertIn("//testserver/accounts/reset/", mail.outbox[0].body)
 
 
 class AnonymousFeedbackTests(TestCase):
