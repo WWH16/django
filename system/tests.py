@@ -1,6 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from importlib import import_module
+from unittest import mock
 
+from axes.models import AccessAttempt
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.models import User
@@ -11,6 +13,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
+from django_recaptcha.fields import ReCaptchaField
 
 from system.models import (
     Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
@@ -154,3 +157,50 @@ class AnonymousFeedbackTests(TestCase):
         self.assertCountEqual(
             StudentFeedback.objects.values_list("guest_id", flat=True), [None, "guest_0a1b2c3d", None]
         )
+
+
+class AdminLoginLimitTests(TestCase):
+    password = "correct-horse-battery"
+
+    def setUp(self):
+        User.objects.create_superuser("admin", "admin@example.com", self.password)
+
+    def log_in(self, password, **extra):
+        return self.client.post(reverse("admin:login"), {"username": "admin", "password": password}, **extra)
+
+    def test_five_wrong_passwords_lock_the_account_for_15_minutes(self):
+        for _ in range(5):
+            self.log_in("wrong")
+        self.assertEqual(self.log_in(self.password).status_code, 429)
+        AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=14))
+        self.assertEqual(self.log_in(self.password).status_code, 429)
+        AccessAttempt.objects.update(attempt_time=timezone.now() - timedelta(minutes=16))
+        self.assertEqual(self.log_in(self.password).status_code, 302)
+
+    def test_lock_does_not_reach_other_addresses(self):
+        for _ in range(5):
+            self.log_in("wrong")
+        self.assertEqual(self.log_in(self.password, REMOTE_ADDR="10.0.0.9").status_code, 302)
+
+    def test_lock_works_behind_a_unix_socket_proxy(self):
+        for number in range(5):
+            self.log_in("wrong", REMOTE_ADDR="", headers={"User-Agent": f"Browser {number}"})
+        self.assertEqual(self.log_in(self.password, REMOTE_ADDR="").status_code, 429)
+
+    def test_student_login_is_not_limited(self):
+        form = {"username": "22-0001", "password": "wrong"}
+        with mock.patch.object(ReCaptchaField, "validate"):
+            for _ in range(6):
+                self.assertEqual(self.client.post(reverse("login_student"), form).status_code, 200)
+
+    def test_success_clears_earlier_mistakes(self):
+        for _ in range(2):
+            for _ in range(4):
+                self.log_in("wrong")
+            self.assertEqual(self.log_in(self.password).status_code, 302)
+            self.client.logout()
+
+
+class GuestLoginTests(TestCase):
+    def test_guest_is_logged_in(self):
+        self.assertRedirects(self.client.get(reverse("guest_login")), reverse("give_feedback"))

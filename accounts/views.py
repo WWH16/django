@@ -67,6 +67,6 @@ def guest_login(request):
         username=f"guest_{uuid.uuid4().hex[:8]}",
         password=None,
     )
-    auth_login(request, guest_user)
+    auth_login(request, guest_user, backend="django.contrib.auth.backends.ModelBackend")
     messages.success(request, "You are now in Guest Mode.", extra_tags="Guest Mode")
     return redirect("give_feedback")
