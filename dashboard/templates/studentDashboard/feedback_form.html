@@ -323,21 +323,21 @@
                   <div class="mb-3">
                     <div class="feedback-input-label">Select a service</div>
                     <select class="form-select feedback-input" id="service" name="service">
-                      <option value="" disabled selected>Select a service</option>
+                      <option value="" disabled {% if not form.service.value %}selected{% endif %}>Select a service</option>
                       {% for service in services %}
-                      <option value="{{ service.serviceID }}">{{ service.serviceName }}</option>
+                      <option value="{{ service.serviceID }}"{% if form.service.value == service.serviceID|stringformat:"s" %} selected{% endif %}>{{ service.serviceName }}</option>
                       {% endfor %}
                     </select>
                   </div>
                   <div class="mb-2">
                     <label for="feedback" class="feedback-input-label">Your feedback</label>
-                    <textarea class="form-control feedback-input feedback-textarea" id="feedback" name="comments" rows="4"
-                      placeholder="Describe your experience, what went well, and what can be improved."></textarea>
+                    <textarea class="form-control feedback-input feedback-textarea" id="feedback" name="comments" rows="4" maxlength="{{ form.fields.comments.max_length }}"
+                      placeholder="Describe your experience, what went well, and what can be improved.">{{ form.comments.value|default_if_none:"" }}</textarea>
                     <div class="form-text text-muted mt-1">Please describe your experience in a few sentences.</div>
                   </div>
                   <div class="mb-3">
                     <div class="form-check feedback-anon-check">
-                      <input type="checkbox" class="form-check-input" id="anonymous" name="anonymous">
+                      <input type="checkbox" class="form-check-input" id="anonymous" name="anonymous"{% if form.anonymous.value %} checked{% endif %}>
                       <label for="anonymous" class="form-check-label ms-1">Submit as anonymous</label>
                     </div>
                   </div>

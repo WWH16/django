@@ -59,9 +59,20 @@ class ResetConfirmView(PasswordResetConfirmView):
         return response
 
 
+GUESTS_PER_HOUR = 500
+
+
 def guest_login(request):
+    if request.method != "POST":
+        return redirect("select")
+    if request.user.username.startswith("guest_"):
+        return redirect("give_feedback")
+    guests = User.objects.filter(username__startswith="guest_")
+    if guests.filter(date_joined__gte=timezone.now() - timedelta(hours=1)).count() >= GUESTS_PER_HOUR:
+        messages.error(request, "Too many guests right now. Please log in or try again later.")
+        return redirect("select")
     expired = timezone.now() - timedelta(seconds=settings.SESSION_COOKIE_AGE)
-    User.objects.filter(username__startswith="guest_", is_staff=False, date_joined__lt=expired).exclude(
+    guests.filter(is_staff=False, date_joined__lt=expired).exclude(
         username__in=Student.objects.values("studentID")
     ).delete()
     guest_user = User.objects.create_user(

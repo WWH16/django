@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
@@ -202,8 +202,49 @@ class AdminLoginLimitTests(TestCase):
 
 
 class GuestLoginTests(TestCase):
-    def test_guest_is_logged_in(self):
-        self.assertRedirects(self.client.get(reverse("guest_login")), reverse("give_feedback"))
+    url = reverse_lazy("guest_login")
+
+    def test_guest_is_logged_in_once(self):
+        for _ in range(2):
+            self.assertRedirects(self.client.post(self.url), reverse("give_feedback"))
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_opening_the_link_creates_no_account(self):
+        self.client.force_login(User.objects.create_user("22-0001"))
+        self.assertRedirects(self.client.get(self.url), reverse("select"))
+        self.assertEqual(User.objects.get().username, "22-0001")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), User.objects.get().pk)
+
+    def test_new_guests_are_capped_per_hour(self):
+        User.objects.bulk_create(User(username=f"guest_{number:08x}") for number in range(500))
+        self.assertRedirects(self.client.post(self.url), reverse("select"))
+        self.assertEqual(User.objects.count(), 500)
+        User.objects.update(date_joined=timezone.now() - timedelta(minutes=61))
+        self.assertRedirects(self.client.post(self.url), reverse("give_feedback"))
+
+
+class FeedbackLimitTests(TestCase):
+    url = reverse_lazy("give_feedback")
+
+    def setUp(self):
+        self.form = {"service": Service.objects.create(serviceName="Library").pk, "comments": "Too noisy"}
+        self.client.force_login(User.objects.create_user("22-0001"))
+
+    def test_comment_length_is_capped(self):
+        self.client.post(self.url, {**self.form, "comments": "x" * 2001})
+        self.assertFalse(StudentFeedback.objects.exists())
+        self.client.post(self.url, {**self.form, "comments": "x" * 1990 + "\r\n" * 10})
+        self.client.post(self.url, {**self.form, "comments": "\r\n".join(["x" * 100] * 19)})
+        self.assertEqual(StudentFeedback.objects.count(), 2)
+
+    def test_twenty_entries_per_hour_and_rejected_text_is_kept(self):
+        for _ in range(20):
+            self.assertRedirects(self.client.post(self.url, self.form), self.url)
+        response = self.client.post(self.url, {**self.form, "comments": "Keep <this> text", "anonymous": "on"})
+        self.assertEqual(StudentFeedback.objects.count(), 20)
+        self.assertContains(response, "Keep &lt;this&gt; text</textarea>")
+        self.assertContains(response, 'name="anonymous" checked')
+        self.assertContains(response, f'value="{self.form["service"]}" selected')
 
 
 class SignupTests(TestCase):

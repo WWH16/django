@@ -4,7 +4,13 @@ from django.contrib.auth.models import User
 from system.models import Student, StudentFeedback
 
 
+class CommentField(forms.CharField):
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+
 class FeedbackForm(forms.ModelForm):
+    comments = CommentField(max_length=2000)
     anonymous = forms.BooleanField(required=False)
 
     class Meta:

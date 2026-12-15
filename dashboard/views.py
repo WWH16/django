@@ -6,6 +6,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
@@ -18,6 +19,15 @@ from system.models import Semester, Service, Student, StudentActivityLog, Studen
 from warehouse.models import WORDCLOUD_PATH, FactFeedback
 
 from .forms import FeedbackForm, ProfileForm
+
+
+FEEDBACK_PER_HOUR = 20
+
+
+def within_feedback_limit(user):
+    key = f"feedback-count:{user.pk}"
+    cache.add(key, 0, 60 * 60)
+    return cache.incr(key) <= FEEDBACK_PER_HOUR
 
 
 def student_required(view):
@@ -48,7 +58,11 @@ def give_feedback(request):
     student = None if is_guest else Student.objects.filter(studentID=request.user.username).first()
     form = FeedbackForm(request.POST or None)
 
-    if form.is_valid():
+    if form.errors:
+        messages.error(request, "Please choose a service and write feedback of up to 2,000 characters.")
+    elif form.is_bound and not within_feedback_limit(request.user):
+        messages.error(request, "You have sent a lot of feedback. Please try again in an hour.")
+    elif form.is_bound:
         anonymous = form.cleaned_data["anonymous"]
         feedback = form.save(commit=False)
         feedback.student = None if anonymous else student
@@ -59,10 +73,8 @@ def give_feedback(request):
         messages.success(request, "Thank you for your feedback!")
         return redirect("give_feedback")
 
-    if form.errors:
-        messages.error(request, "Please fill in all required fields.")
-
     return render(request, "studentDashboard/feedback_form.html", {
+        "form": form,
         "services": Service.objects.order_by("serviceName"),
     })
 

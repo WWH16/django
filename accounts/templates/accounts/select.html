@@ -5,6 +5,9 @@
 {% block header_sub %}Welcome{% endblock %}
 
 {% block content %}
+{% for message in messages %}
+<div class="{% if 'success' in message.tags %}field-success{% else %}field-error{% endif %}">{{ message }}</div>
+{% endfor %}
 
 <a href="{% url 'login_student' %}" class="btn-select">
     Student Login
@@ -19,9 +22,10 @@
     Or
     <span class="divider-line"></span>
 </div>
-<a href="{% url 'guest_login' %}" class="btn-select">
-  Continue as Guest
-</a>
+<form method="post" action="{% url 'guest_login' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-select">Continue as Guest</button>
+</form>
 
 <a href="{% url 'register' %}" class="btn-select">
     Register as Student
