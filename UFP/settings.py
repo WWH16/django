@@ -12,13 +12,15 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from decouple import Csv, config
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-du6e5_pr6n+edya3kso!$c*7z73jfl6&fql432^dhk#4^7)br=')
 
 DEBUG = True
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'ufplatform.com', 'www.ufplatform.com', 'ufpisu-cc.me', '157.230.243.90', '*']
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv())
 
 LOGIN_URL = '/accounts/select/'
 
@@ -74,7 +76,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'UFP.wsgi.application'
 
-from decouple import config
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',

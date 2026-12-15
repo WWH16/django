@@ -2,6 +2,7 @@ from datetime import datetime
 
 from django.contrib import admin
 from django.contrib.auth.models import User
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
@@ -110,3 +111,13 @@ class AdminSpeedTests(TestCase):
         for model in (Student, StudentFeedback, StudentActivityLog, FactFeedback):
             with self.subTest(model=model.__name__):
                 self.assertEqual(admin.site._registry[model].list_per_page, 25)
+
+
+class PasswordResetTests(TestCase):
+    def test_reset_is_refused_for_an_unknown_host(self):
+        User.objects.create_superuser("admin", "admin@example.com", None)
+        response = self.client.post(
+            reverse("password_reset_form_view"), {"email": "admin@example.com"}, headers={"Host": "evil.example"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(mail.outbox, [])
