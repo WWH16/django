@@ -1,5 +1,7 @@
 from datetime import datetime
+from importlib import import_module
 
+from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.core import mail
@@ -121,3 +123,31 @@ class PasswordResetTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(mail.outbox, [])
+
+
+class AnonymousFeedbackTests(TestCase):
+    def setUp(self):
+        self.service = Service.objects.create(serviceName="Library")
+        self.form = {"service": self.service.pk, "comments": "Too noisy"}
+
+    def test_anonymous_feedback_keeps_no_trace_of_the_student(self):
+        Student.objects.create(studentID="22-0001", studentName="Ana")
+        self.client.force_login(User.objects.create_user("22-0001"))
+        self.client.post(reverse("give_feedback"), {**self.form, "anonymous": "on"})
+        feedback = StudentFeedback.objects.get()
+        self.assertIsNone(feedback.student)
+        self.assertIsNone(feedback.guest_id)
+        self.assertFalse(StudentActivityLog.objects.filter(activity_type="StudentProvidedFeedback").exists())
+
+    def test_guest_feedback_keeps_the_random_guest_id(self):
+        self.client.force_login(User.objects.create_user("guest_0a1b2c3d"))
+        self.client.post(reverse("give_feedback"), self.form)
+        self.assertEqual(StudentFeedback.objects.get().guest_id, "guest_0a1b2c3d")
+
+    def test_migration_clears_student_ids_saved_earlier(self):
+        for guest_id in ("22-0001", "guest_0a1b2c3d", None):
+            StudentFeedback.objects.create(service=self.service, comments="Old", guest_id=guest_id)
+        import_module("system.migrations.0004_clear_anonymous_student_ids").clear_anonymous_student_ids(apps, None)
+        self.assertCountEqual(
+            StudentFeedback.objects.values_list("guest_id", flat=True), [None, "guest_0a1b2c3d", None]
+        )

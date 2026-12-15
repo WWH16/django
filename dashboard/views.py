@@ -52,7 +52,7 @@ def give_feedback(request):
         anonymous = form.cleaned_data["anonymous"]
         feedback = form.save(commit=False)
         feedback.student = None if anonymous else student
-        feedback.guest_id = request.user.username if is_guest or anonymous else None
+        feedback.guest_id = request.user.username if is_guest else None
         feedback.save()
         if feedback.student:
             StudentActivityLog.objects.create(student=student, activity_type="StudentProvidedFeedback")
