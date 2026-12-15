@@ -29,7 +29,7 @@ kombu==5.5.4
 matplotlib==3.10.6
 numpy==1.26.4
 packaging==25.0
-pillow==11.3.0
+pillow==13.0.0
 prompt_toolkit==3.0.52
 psycopg2-binary==2.9.10
 pyparsing==3.2.5
