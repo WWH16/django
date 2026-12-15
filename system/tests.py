@@ -254,10 +254,10 @@ class SignupTests(TestCase):
             Program.objects.create(programName=name, department=department) for name in ("BSCS", "BSIT")
         )
 
-    def sign_up(self):
+    def sign_up(self, student_id="22-0001"):
         with mock.patch.object(ReCaptchaField, "validate"):
             return self.client.post(reverse("register"), {
-                "username": "22-0001",
+                "username": student_id,
                 "first_name": "Ana",
                 "email": "ana@example.com",
                 "program": self.bsit.pk,
@@ -276,6 +276,17 @@ class SignupTests(TestCase):
         student = Student.objects.get()
         self.assertEqual((student.studentName, student.program), ("Ana Cruz", self.bscs))
         self.assertTrue(User.objects.filter(username="22-0001").exists())
+
+    def test_guest_names_and_taken_ids_are_refused(self):
+        User.objects.create_user("22-0001")
+        for student_id, error in (
+            ("guest_ab", "Student IDs cannot start with guest_."),
+            ("Guest_ab", "Student IDs cannot start with guest_."),
+            ("22-0001", "A user with that username already exists."),
+        ):
+            with self.subTest(student_id=student_id):
+                self.assertContains(self.sign_up(student_id), error)
+        self.assertEqual(User.objects.count(), 1)
 
     def test_email_is_saved_on_the_student_record(self):
         self.sign_up()

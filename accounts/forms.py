@@ -38,6 +38,11 @@ class RegisterForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         fields = ("username", "first_name", "email")
 
+    def clean_username(self):
+        if self.cleaned_data["username"].lower().startswith("guest_"):
+            raise forms.ValidationError("Student IDs cannot start with guest_.")
+        return super().clean_username()
+
     def clean_email(self):
         email = self.cleaned_data["email"]
         validate_unused_email(email, self.cleaned_data.get("username"))
