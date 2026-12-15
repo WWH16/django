@@ -157,6 +157,9 @@ UNFOLD = {
     "EXTRA_CSS": [
         "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
     ],
+    "SCRIPTS": [
+        lambda request: static("system/js/admin-prefetch.js"),
+    ],
     "SITE_SYMBOL": "speed",
     "SITE_FAVICONS": [
         {
