@@ -510,7 +510,7 @@ async function applyCurrentFilters() {
               : 'Excellent';
 
         priorityContainer.insertAdjacentHTML('beforeend', `
-          <h4 class="small fw-bold">${svc.name || svc.service}<span class="float-end">${priority}</span></h4>
+          <h4 class="small fw-bold">${escapeHtml(svc.name || svc.service)}<span class="float-end">${priority}</span></h4>
           <div class="progress mb-4"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
         `);
       });
@@ -525,6 +525,10 @@ async function applyCurrentFilters() {
     alert('Failed to load OSAS data: ' + error.message);
   }
 }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  }
 
   function truncate(str, n) {
     if (!str) return '';
@@ -553,9 +557,9 @@ async function applyCurrentFilters() {
       <li class="list-group-item">
         <div class="row align-items-center">
           <div class="col me-2">
-            <h6 class="mb-0"><strong>${it.service || 'Unknown Service'}</strong></h6>
-            <span class="text-xs ${sentimentClass(it.sentiment)}">${it.sentiment || 'Unknown'} Sentiment</span>
-            <p class="text-xs text-muted mb-0">"${truncate(it.comments || '', 90)}"</p>
+            <h6 class="mb-0"><strong>${escapeHtml(it.service || 'Unknown Service')}</strong></h6>
+            <span class="text-xs ${sentimentClass(it.sentiment)}">${escapeHtml(it.sentiment || 'Unknown')} Sentiment</span>
+            <p class="text-xs text-muted mb-0">"${escapeHtml(truncate(it.comments, 90))}"</p>
             <small class="text-muted">${it.timestamp ? new Date(it.timestamp).toLocaleString() : ''}</small>
           </div>
         </div>
@@ -647,7 +651,7 @@ async function fetchRecentFeedback() {
       <div class="p-3 rounded-default border-start${extraClass}" 
            style="border-left: 8px solid ${color}; background: color-mix(in srgb, ${color} 8%, transparent);">
         <strong style="color: ${color};">${label}:</strong>
-        ${message}
+        ${escapeHtml(message)}
       </div>
     `;
   }
@@ -790,7 +794,7 @@ async function fetchRecentFeedback() {
               : 'Excellent';
 
         priorityContainer.insertAdjacentHTML('beforeend', `
-          <h4 class="small fw-bold">${svc.name}<span class="float-end">${priority}</span></h4>
+          <h4 class="small fw-bold">${escapeHtml(svc.name)}<span class="float-end">${priority}</span></h4>
           <div class="progress mb-4"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
         `);
       });
