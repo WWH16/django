@@ -2,10 +2,13 @@ from datetime import datetime
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from system.models import Semester, Service, StudentFeedback, in_semester
+from system.models import Department, Program, Semester, Service, Student, StudentFeedback, in_semester
+from warehouse.models import DimSentiment, DimService, FactFeedback
 
 
 class SemesterTests(TestCase):
@@ -54,3 +57,38 @@ class SemesterAdminTests(TestCase):
     def test_terms_cannot_be_added_or_deleted(self):
         self.assertEqual(self.client.get("/admin/system/semester/add/").status_code, 403)
         self.assertEqual(self.client.get(f"/admin/system/semester/{self.first.pk}/delete/").status_code, 403)
+
+
+class AdminSpeedTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+
+    def assertRowsAddNoQueries(self, url, add_row):
+        add_row(0)
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as one_row:
+            self.client.get(url)
+        for number in range(1, 6):
+            add_row(number)
+        with self.assertNumQueries(len(one_row)):
+            self.client.get(url)
+
+    def test_warehouse_list_loads_names_with_the_rows(self):
+        def add_row(number):
+            FactFeedback.objects.create(
+                service=DimService.objects.create(service_name=f"Service {number}"),
+                sentiment=DimSentiment.objects.create(label=f"Sentiment {number}"),
+                comments="Good",
+                timestamp=timezone.now(),
+            )
+
+        self.assertRowsAddNoQueries("/admin/warehouse/factfeedback/", add_row)
+
+    def test_student_list_loads_programs_with_the_rows(self):
+        department = Department.objects.create(departmentName="Computing")
+
+        def add_row(number):
+            program = Program.objects.create(programName=f"Program {number}", department=department)
+            Student.objects.create(studentID=f"S{number}", studentName="Ana", program=program)
+
+        self.assertRowsAddNoQueries("/admin/system/student/", add_row)

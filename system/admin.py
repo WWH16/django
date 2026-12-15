@@ -67,6 +67,7 @@ class SentimentAdmin(ModelAdmin):
 class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentResource
     list_display = ('studentID', 'studentName','program')
+    list_select_related = ('program',)
     search_fields = ('studentName',)
     list_filter = ('program',)
     import_form_class = ImportForm
@@ -98,6 +99,7 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = FactFeedbackResource
     list_display = ('service', 'comments', 'sentiment', 'timestamp')
+    list_select_related = ('service', 'sentiment')
     list_filter = ('service', 'sentiment', SemesterFilter)
     date_hierarchy = 'timestamp'
     import_form_class = ImportForm
