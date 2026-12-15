@@ -277,6 +277,19 @@ class SignupTests(TestCase):
         self.assertEqual((student.studentName, student.program), ("Ana Cruz", self.bscs))
         self.assertTrue(User.objects.filter(username="22-0001").exists())
 
+    def test_email_is_saved_on_the_student_record(self):
+        self.sign_up()
+        self.assertEqual(Student.objects.get().email, "ana@example.com")
+
+    def test_email_of_another_account_is_refused(self):
+        User.objects.create_user("22-0002", "ANA@example.com")
+        self.assertContains(self.sign_up(), "This email is already used by another account.")
+        self.assertFalse(User.objects.filter(username="22-0001").exists())
+
+    def test_email_of_another_imported_student_is_refused(self):
+        Student.objects.create(studentID="22-0002", studentName="Ben", email="ana@example.com")
+        self.assertContains(self.sign_up(), "This email is already used by another account.")
+
     def test_imported_student_without_a_program_gets_the_chosen_one(self):
         Student.objects.create(studentID="22-0001", studentName="Ana Cruz")
         self.sign_up()
@@ -307,3 +320,23 @@ class AdminDeleteTests(TestCase):
         unused = Service.objects.create(serviceName="Clinic")
         self.client.post(reverse("admin:system_service_delete", args=[unused.pk]), {"post": "yes"})
         self.assertFalse(Service.objects.filter(pk=unused.pk).exists())
+
+
+class ProfileEmailTests(TestCase):
+    def setUp(self):
+        Student.objects.create(studentID="22-0001", studentName="Ana")
+        self.user = User.objects.create_user("22-0001", "ana@example.com", first_name="Ana")
+        self.client.force_login(self.user)
+
+    def save_profile(self, name, email):
+        self.client.post(reverse("edit_profile"), {"first_name": name, "email": email})
+        self.user.refresh_from_db()
+        return self.user.first_name, self.user.email
+
+    def test_email_of_another_account_is_refused(self):
+        User.objects.create_user("22-0002", "ben@example.com")
+        self.assertEqual(self.save_profile("Ana", "Ben@example.com"), ("Ana", "ana@example.com"))
+
+    def test_name_can_change_while_an_old_duplicate_email_exists(self):
+        User.objects.create_user("22-0002", "ana@example.com")
+        self.assertEqual(self.save_profile("Ana Cruz", "ana@example.com"), ("Ana Cruz", "ana@example.com"))

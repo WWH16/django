@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 
-from system.models import Student, StudentFeedback
+from system.models import StudentFeedback, validate_unused_email
 
 
 class CommentField(forms.CharField):
@@ -28,6 +28,6 @@ class ProfileForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"]
-        if Student.objects.filter(email__iexact=email).exclude(studentID=self.instance.username).exists():
-            raise forms.ValidationError("This email is already used by another student.")
+        if "email" in self.changed_data:
+            validate_unused_email(email, self.instance.username)
         return email

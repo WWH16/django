@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -80,6 +81,14 @@ class StudentActivityLog(models.Model):
 
     def __str__(self):
         return f"Student {self.student} {str(self.activity_type).lower()} at {self.timestamp}"
+
+
+def validate_unused_email(email, username):
+    if (
+        User.objects.filter(email__iexact=email).exclude(username=username).exists()
+        or Student.objects.filter(email__iexact=email).exclude(studentID=username).exists()
+    ):
+        raise ValidationError("This email is already used by another account.")
 
 
 def log_activity(user, activity_type):

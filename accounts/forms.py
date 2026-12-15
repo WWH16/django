@@ -5,7 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, User
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
-from system.models import Program
+from system.models import Program, validate_unused_email
 
 
 class StudentLoginForm(AuthenticationForm):
@@ -37,6 +37,11 @@ class RegisterForm(UserCreationForm):
 
     class Meta(UserCreationForm.Meta):
         fields = ("username", "first_name", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        validate_unused_email(email, self.cleaned_data.get("username"))
+        return email
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
