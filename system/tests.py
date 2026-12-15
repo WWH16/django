@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
 
 from system.models import Department, Program, Semester, Service, Student, StudentFeedback, in_semester
@@ -92,3 +93,12 @@ class AdminSpeedTests(TestCase):
             Student.objects.create(studentID=f"S{number}", studentName="Ana", program=program)
 
         self.assertRowsAddNoQueries("/admin/system/student/", add_row)
+
+    def test_admin_pages_are_sent_compressed(self):
+        response = self.client.get("/admin/system/studentfeedback/", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(response.headers["Content-Encoding"], "gzip")
+
+    def test_translation_script_is_cached_by_the_browser(self):
+        response = self.client.get(reverse("admin:jsi18n"))
+        self.assertContains(response, "django.gettext")
+        self.assertIn("max-age=86400", response.headers["Cache-Control"])
