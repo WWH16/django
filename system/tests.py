@@ -204,3 +204,39 @@ class AdminLoginLimitTests(TestCase):
 class GuestLoginTests(TestCase):
     def test_guest_is_logged_in(self):
         self.assertRedirects(self.client.get(reverse("guest_login")), reverse("give_feedback"))
+
+
+class SignupTests(TestCase):
+    def setUp(self):
+        department = Department.objects.create(departmentName="Computing")
+        self.bscs, self.bsit = (
+            Program.objects.create(programName=name, department=department) for name in ("BSCS", "BSIT")
+        )
+
+    def sign_up(self):
+        with mock.patch.object(ReCaptchaField, "validate"):
+            return self.client.post(reverse("register"), {
+                "username": "22-0001",
+                "first_name": "Ana",
+                "email": "ana@example.com",
+                "program": self.bsit.pk,
+                "password1": "correct-horse-battery",
+                "password2": "correct-horse-battery",
+            })
+
+    def test_new_student_gets_a_record(self):
+        self.assertRedirects(self.sign_up(), reverse("login_student"))
+        student = Student.objects.get()
+        self.assertEqual((student.studentName, student.program), ("Ana", self.bsit))
+
+    def test_imported_student_keeps_the_imported_record(self):
+        Student.objects.create(studentID="22-0001", studentName="Ana Cruz", program=self.bscs)
+        self.assertRedirects(self.sign_up(), reverse("login_student"))
+        student = Student.objects.get()
+        self.assertEqual((student.studentName, student.program), ("Ana Cruz", self.bscs))
+        self.assertTrue(User.objects.filter(username="22-0001").exists())
+
+    def test_imported_student_without_a_program_gets_the_chosen_one(self):
+        Student.objects.create(studentID="22-0001", studentName="Ana Cruz")
+        self.sign_up()
+        self.assertEqual(Student.objects.get().program, self.bsit)

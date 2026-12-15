@@ -38,11 +38,12 @@ def register_view(request):
     if form.is_valid():
         with transaction.atomic():
             user = form.save()
-            student = Student.objects.create(
-                studentID=user.username,
-                studentName=user.first_name,
-                program=form.cleaned_data["program"],
+            student, _ = Student.objects.get_or_create(
+                studentID=user.username, defaults={"studentName": user.first_name}
             )
+            if student.program is None:
+                student.program = form.cleaned_data["program"]
+                student.save(update_fields=["program"])
             StudentActivityLog.objects.create(student=student, activity_type="AccountCreated")
         messages.success(request, "Student account created successfully! You can now login.")
         return redirect("login_student")
