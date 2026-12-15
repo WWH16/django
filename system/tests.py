@@ -340,3 +340,41 @@ class ProfileEmailTests(TestCase):
     def test_name_can_change_while_an_old_duplicate_email_exists(self):
         User.objects.create_user("22-0002", "ana@example.com")
         self.assertEqual(self.save_profile("Ana Cruz", "ana@example.com"), ("Ana Cruz", "ana@example.com"))
+
+
+class MyFeedbackTests(TestCase):
+    url = reverse_lazy("my_feedback")
+
+    def setUp(self):
+        self.student = Student.objects.create(studentID="22-0001", studentName="Ana")
+        self.client.force_login(User.objects.create_user("22-0001"))
+
+    def add_feedback(self, number):
+        StudentFeedback.objects.create(
+            student=self.student,
+            service=Service.objects.create(serviceName=f"Service {number}"),
+            comments=f"Entry {number}.",
+            timestamp=timezone.make_aware(datetime(2025, 3, 1 + number)),
+        )
+
+    def test_entries_are_split_into_pages_of_20(self):
+        for number in range(25):
+            self.add_feedback(number)
+        with self.assertNumQueries(5):
+            first = self.client.get(self.url)
+        second = self.client.get(self.url, {"page": 2})
+        self.assertContains(first, "Entry 24.")
+        self.assertNotContains(first, "Entry 4.")
+        self.assertContains(first, "Page 1 of 2")
+        self.assertContains(second, "Entry 4.")
+        self.assertNotContains(second, "Entry 5.")
+        for page in (first, second):
+            self.assertContains(page, '<span class="mf-stat-num">25</span>')
+            self.assertContains(page, '<strong style="color:#006600;">Mar 25, 2025</strong>')
+
+    def test_short_list_has_no_page_links(self):
+        self.add_feedback(0)
+        self.assertNotContains(self.client.get(self.url), "Page 1")
+
+    def test_empty_list_invites_a_first_entry(self):
+        self.assertContains(self.client.get(self.url), "Nothing here yet")

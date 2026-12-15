@@ -7,6 +7,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
@@ -36,10 +37,10 @@ def student_required(view):
 
 @student_required
 def my_feedback(request):
-    feedback_list = StudentFeedback.objects.filter(student__studentID=request.user.username).order_by('-timestamp')
+    feedback = StudentFeedback.objects.filter(student=request.user.username).order_by('-timestamp', '-pk')
     return render(request, 'studentDashboard/my_feedback.html', {
-        'feedback_list': feedback_list,
-        'feedback_count': feedback_list.count(),
+        'page': Paginator(feedback.select_related('service'), 20).get_page(request.GET.get('page')),
+        'latest': feedback.first(),
     })
 
 @student_required

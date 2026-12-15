@@ -112,6 +112,11 @@
     box-shadow: 0 4px 12px rgba(0,102,0,.2);
   }
 
+  .mf-pages {
+    display: flex; align-items: center; justify-content: center; gap: 1rem;
+    margin-top: 1.25rem; font-size: .83rem; color: #6b7280;
+  }
+
   @media (max-width: 600px) {
     .mf-wrap { padding: 1.5rem 1rem; }
     .mf-table thead th:nth-child(3),
@@ -129,20 +134,20 @@
 
   <div class="mf-stats">
     <div class="mf-stat">
-      <span class="mf-stat-num">{{ feedback_count|default:0 }}</span>
+      <span class="mf-stat-num">{{ page.paginator.count }}</span>
       <span class="mf-stat-lbl">Total<br>Submitted</span>
     </div>
-    {% if feedback_list %}
+    {% if latest %}
     <div class="mf-stat">
       <span class="mf-stat-lbl" style="text-transform:none;letter-spacing:0;font-size:.78rem;color:#374151;">
         Last on<br>
-        <strong style="color:#006600;">{{ feedback_list.0.timestamp|date:"M j, Y" }}</strong>
+        <strong style="color:#006600;">{{ latest.timestamp|date:"M j, Y" }}</strong>
       </span>
     </div>
     {% endif %}
   </div>
 
-  {% if feedback_list %}
+  {% if latest %}
 
   <div class="mf-section-label">Submissions</div>
 
@@ -156,7 +161,7 @@
         </tr>
       </thead>
       <tbody>
-        {% for feedback in feedback_list %}
+        {% for feedback in page %}
         <tr>
           <td>
             <span class="mf-badge">{{ feedback.service.serviceName }}</span>
@@ -172,6 +177,14 @@
       </tbody>
     </table>
   </div>
+
+  {% if page.has_other_pages %}
+  <nav class="mf-pages" aria-label="Feedback pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}" class="mf-empty-link">Newer</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}" class="mf-empty-link">Older</a>{% endif %}
+  </nav>
+  {% endif %}
 
   {% else %}
 
