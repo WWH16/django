@@ -16,7 +16,7 @@ from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
 from system.models import (
-    Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
+    Department, Program, Semester, Sentiment, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
 )
 from warehouse.models import DimSentiment, DimService, FactFeedback
 
@@ -240,3 +240,29 @@ class SignupTests(TestCase):
         Student.objects.create(studentID="22-0001", studentName="Ana Cruz")
         self.sign_up()
         self.assertEqual(Student.objects.get().program, self.bsit)
+
+
+class AdminDeleteTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        self.department = Department.objects.create(departmentName="Computing")
+        self.program = Program.objects.create(programName="BSIT", department=self.department)
+        self.service = Service.objects.create(serviceName="Library")
+        self.sentiment = Sentiment.objects.create(sentimentName="Positive")
+        student = Student.objects.create(studentID="22-0001", studentName="Ana", program=self.program)
+        StudentFeedback.objects.create(
+            student=student, service=self.service, sentiment=self.sentiment, comments="Good"
+        )
+
+    def test_records_in_use_cannot_be_deleted(self):
+        for record in (self.department, self.program, self.service, self.sentiment):
+            with self.subTest(model=record._meta.model_name):
+                url = reverse(f"admin:system_{record._meta.model_name}_delete", args=[record.pk])
+                self.assertContains(self.client.post(url, {"post": "yes"}), "protected related objects")
+                self.assertTrue(type(record).objects.filter(pk=record.pk).exists())
+        self.assertEqual((Student.objects.count(), StudentFeedback.objects.count()), (1, 1))
+
+    def test_unused_service_can_be_deleted(self):
+        unused = Service.objects.create(serviceName="Clinic")
+        self.client.post(reverse("admin:system_service_delete", args=[unused.pk]), {"post": "yes"})
+        self.assertFalse(Service.objects.filter(pk=unused.pk).exists())
