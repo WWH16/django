@@ -248,8 +248,6 @@ function renderCharts(data) {
       });
     }
 
-    renderActionItems(data);
-
   } catch (err) {
     console.error('Chart rendering error:', err);
   }
@@ -285,12 +283,6 @@ async function applyCurrentFilters() {
     return String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   }
 
-  function truncate(str, n) {
-    if (!str) return '';
-    const s = String(str);
-    return s.length > n ? s.slice(0, n - 1) + '…' : s;
-  }
-
   function sentimentClass(label) {
     const l = (label || '').toLowerCase();
     if (l === 'positive') return 'text-success';
@@ -314,8 +306,7 @@ async function applyCurrentFilters() {
           <div class="col me-2">
             <h6 class="mb-0"><strong>${escapeHtml(it.service || 'Unknown Service')}</strong></h6>
             <span class="text-xs ${sentimentClass(it.sentiment)}">${escapeHtml(it.sentiment || 'Unknown')} Sentiment</span>
-            <p class="text-xs text-muted mb-0">"${escapeHtml(truncate(it.comments, 90))}"</p>
-            <small class="text-muted">${it.timestamp ? new Date(it.timestamp).toLocaleString() : ''}</small>
+            <p class="text-xs text-muted mb-0">"${escapeHtml(it.comments)}"</p>
           </div>
         </div>
       </li>`).join('');
@@ -340,14 +331,7 @@ async function fetchRecentFeedback() {
 }
 
   function renderActionItems(data) {
-    const dynamicTarget = document.getElementById('dynamic-action-items');
-    const staticTarget = document.getElementById('action-items');
-    const target = dynamicTarget || staticTarget;
-
-    if (!target) {
-      console.warn('No action items container found');
-      return;
-    }
+    const target = document.getElementById('dynamic-action-items');
 
     const services = (data?.services || []).map(s => {
       const p = Number(s.positive || 0);
