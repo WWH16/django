@@ -70,7 +70,7 @@ def give_feedback(request):
         feedback.guest_id = request.user.username if is_guest else None
         feedback.save()
         if feedback.student:
-            StudentActivityLog.objects.create(student=student, activity_type="StudentProvidedFeedback")
+            StudentActivityLog.objects.create(student=student, activity_type=StudentActivityLog.Activity.GAVE_FEEDBACK)
         messages.success(request, "Thank you for your feedback!")
         return redirect("give_feedback")
 
@@ -93,7 +93,7 @@ def edit_student_profile(request):
             user = form.save()
             columns = {"first_name": "studentName", "email": "email"}
             Student.objects.filter(studentID=user.username).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
-        log_activity(user, "ProfileUpdated")
+        log_activity(user, StudentActivityLog.Activity.PROFILE_UPDATED)
         messages.success(request, "Profile updated.")
     return redirect("profile")
 
@@ -127,7 +127,7 @@ def change_password(request):
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
-            log_activity(user, 'PasswordChanged')
+            log_activity(user, StudentActivityLog.Activity.PASSWORD_CHANGED)
             messages.success(request, 'Your password was changed successfully.')
             return redirect('profile')
         for errors in form.errors.values():

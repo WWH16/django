@@ -145,7 +145,7 @@ class AnonymousFeedbackTests(TestCase):
         feedback = StudentFeedback.objects.get()
         self.assertIsNone(feedback.student)
         self.assertIsNone(feedback.guest_id)
-        self.assertFalse(StudentActivityLog.objects.filter(activity_type="StudentProvidedFeedback").exists())
+        self.assertFalse(StudentActivityLog.objects.filter(activity_type=StudentActivityLog.Activity.GAVE_FEEDBACK).exists())
 
     def test_guest_feedback_keeps_the_random_guest_id(self):
         self.client.force_login(User.objects.create_user("guest_0a1b2c3d"))

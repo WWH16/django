@@ -44,7 +44,7 @@ def register_view(request):
             student.program = student.program or form.cleaned_data["program"]
             student.email = student.email or user.email
             student.save(update_fields=["program", "email"])
-            StudentActivityLog.objects.create(student=student, activity_type="AccountCreated")
+            StudentActivityLog.objects.create(student=student, activity_type=StudentActivityLog.Activity.ACCOUNT_CREATED)
         messages.success(request, "Student account created successfully! You can now login.")
         return redirect("login_student")
     return render(request, "accounts/register.html", {"form": form})
@@ -55,7 +55,7 @@ class ResetConfirmView(PasswordResetConfirmView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        log_activity(form.user, "PasswordChanged")
+        log_activity(form.user, StudentActivityLog.Activity.PASSWORD_CHANGED)
         return response
 
 

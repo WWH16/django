@@ -59,18 +59,17 @@ class StudentFeedback(models.Model):
         return f"{who}: {Truncator(self.comments).chars(40)}"
 
 class StudentActivityLog(models.Model):
-    ACTIVITY_CHOICES = [
-        ('StudentLoggedIn', 'Student logged in'),
-        ('StudentLoggedOut', 'Student logged out'),
-        ('StudentProvidedFeedback', 'Student provided feedback'),
-        ('ProfileUpdated', 'Profile updated'),
-        ('PasswordChanged', 'Password changed'),
-	    ('AccountCreated', 'Account created'),
-    ]
+    class Activity(models.TextChoices):
+        LOGGED_IN = 'StudentLoggedIn', 'Student logged in'
+        LOGGED_OUT = 'StudentLoggedOut', 'Student logged out'
+        GAVE_FEEDBACK = 'StudentProvidedFeedback', 'Student provided feedback'
+        PROFILE_UPDATED = 'ProfileUpdated', 'Profile updated'
+        PASSWORD_CHANGED = 'PasswordChanged', 'Password changed'
+        ACCOUNT_CREATED = 'AccountCreated', 'Account created'
 
     logID = models.AutoField(primary_key=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, to_field='studentID')
-    activity_type = models.CharField(max_length=40, choices=ACTIVITY_CHOICES)
+    activity_type = models.CharField(max_length=40, choices=Activity.choices)
     timestamp = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -100,12 +99,12 @@ def log_activity(user, activity_type):
 
 @receiver(user_logged_in)
 def log_login(sender, user, **kwargs):
-    log_activity(user, "StudentLoggedIn")
+    log_activity(user, StudentActivityLog.Activity.LOGGED_IN)
 
 
 @receiver(user_logged_out)
 def log_logout(sender, user, **kwargs):
-    log_activity(user, "StudentLoggedOut")
+    log_activity(user, StudentActivityLog.Activity.LOGGED_OUT)
 
 
 class Semester(models.Model):
