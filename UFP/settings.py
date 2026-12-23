@@ -195,6 +195,7 @@ UNFOLD = {
     ],
     "SCRIPTS": [
         lambda request: static("system/js/admin-prefetch.js"),
+        lambda request: static("system/js/admin-skeleton.js"),
     ],
     "SITE_SYMBOL": "speed",
     "SITE_FAVICONS": [
