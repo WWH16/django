@@ -248,9 +248,9 @@
           <div class="d-flex align-items-center justify-content-between mb-3">
 
           </div>
-          <div class="wordcloud-container text-center">
+          <div class="wordcloud-container text-center"{% if osas_wordcloud_url %} aria-busy="true"{% endif %}>
             {% if osas_wordcloud_url %}
-            <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud"
+            <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud" width="800" height="400"
               style="max-width:100%; height:auto; border-radius:8px;">
             {% else %}
             <p class="text-muted">No WordCloud generated yet.</p>

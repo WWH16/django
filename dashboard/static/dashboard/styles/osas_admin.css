@@ -442,6 +442,17 @@
   border-left: 8px solid var(--skeleton-color);
 }
 
+.wordcloud-container[aria-busy="true"]>img {
+  background-color: var(--skeleton-color);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordcloud-container[aria-busy="true"]>img {
+    animation: none;
+  }
+}
+
 .action-items {
   display: flex;
   flex-direction: column;

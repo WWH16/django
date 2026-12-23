@@ -516,6 +516,23 @@ function applyCurrentFilters() {
     if (!cards.length) container.innerHTML = '<p class="text-muted">No feedback for these filters.</p>';
   }
 
+  function watchWordcloud() {
+    const container = document.querySelector('.wordcloud-container[aria-busy]');
+    if (!container) return;
+    const image = container.querySelector('img');
+    const loaded = () => container.removeAttribute('aria-busy');
+    const failed = () => {
+      container.innerHTML = '<p class="text-muted">The WordCloud could not load. Reload the page to try again.</p>';
+      loaded();
+    };
+    if (image.complete) {
+      (image.naturalWidth ? loaded : failed)();
+    } else {
+      image.addEventListener('load', loaded);
+      image.addEventListener('error', failed);
+    }
+  }
+
   function observeThemeChanges() {
     let previousTheme = detectDarkMode();
 
@@ -545,6 +562,7 @@ function applyCurrentFilters() {
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    watchWordcloud();
     observeThemeChanges();
     initializeEventHandlers();
     applyCurrentFilters();
