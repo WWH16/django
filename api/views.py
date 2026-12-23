@@ -1,9 +1,11 @@
+from django import forms
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count, Q
 from django.http import JsonResponse
+from django.utils.text import Truncator
 from django.views.decorators.http import require_GET
 
-from system.models import SEMESTER_TERMS, in_semester
+from system.models import SEMESTER_TERMS, Semester, in_semester
 from warehouse.models import FactFeedback
 
 SENTIMENT_COUNTS = {
@@ -16,12 +18,30 @@ def _pct(n, d):
     return round(n / d * 100) if d else 0
 
 
+class FilterForm(forms.Form):
+    year = forms.IntegerField(required=False)
+    semester = forms.TypedChoiceField(choices=Semester.Term.choices, coerce=int, empty_value=None, required=False)
+    limit = forms.IntegerField(min_value=1, max_value=20, required=False)
+
+    def facts(self):
+        facts = FactFeedback.objects.all()
+        if self.cleaned_data["year"]:
+            facts = facts.filter(timestamp__year=self.cleaned_data["year"])
+        if self.cleaned_data["semester"]:
+            facts = in_semester(facts, self.cleaned_data["semester"])
+        return facts
+
+
 @staff_member_required
 @require_GET
 def osas_sentiment_dashboard(request):
-    totals = FactFeedback.objects.aggregate(total=Count("pk"), **SENTIMENT_COUNTS)
+    form = FilterForm(request.GET)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
+    facts = form.facts()
+    totals = facts.aggregate(total=Count("pk"), **SENTIMENT_COUNTS)
     per_service = (
-        FactFeedback.objects.values("service__service_name")
+        facts.values("service__service_name")
         .annotate(**SENTIMENT_COUNTS)
         .order_by("service__service_name")
     )
@@ -50,33 +70,17 @@ def osas_sentiment_dashboard(request):
 @staff_member_required
 @require_GET
 def recent_osas_feedback(request):
-    """
-    Most recent OSAS feedback.
-    Supports: ?limit=5&year=2024&semester=1&all_time=true
-    """
-    try:
-        limit = int(request.GET.get("limit", 5))
-    except ValueError:
-        return JsonResponse({"error": "Invalid limit"}, status=400)
-    year = request.GET.get("year")
-    semester = request.GET.get("semester")
-
-    qs = FactFeedback.objects.select_related('service', 'sentiment')
-    if request.GET.get("all_time", "false").lower() != "true" and year and year != 'all':
-        try:
-            qs = qs.filter(timestamp__year=int(year))
-        except ValueError:
-            pass
-    if semester in SEMESTER_TERMS:
-        qs = in_semester(qs, semester)
-
+    form = FilterForm(request.GET)
+    if not form.is_valid():
+        return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
+    facts = form.facts().select_related("service", "sentiment").order_by("-timestamp")
     return JsonResponse([
         {
             "service": (f.service and f.service.service_name) or "Unknown",
             "sentiment": (f.sentiment and f.sentiment.label) or "Unknown",
-            "comments": f.comments or "",
+            "comments": Truncator(f.comments or "").chars(90),
         }
-        for f in qs.order_by('-timestamp')[:max(1, min(limit, 20))]
+        for f in facts[:form.cleaned_data["limit"] or 5]
     ], safe=False)
 
 

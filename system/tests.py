@@ -336,6 +336,34 @@ class HourlyLimitTests(TestCase):
         self.assertGreater(first, timezone.now() + timedelta(minutes=59))
 
 
+class DashboardApiTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        library = DimService.objects.create(service_name="Library")
+        positive, negative = (DimSentiment.objects.create(label=label) for label in ("Positive", "Negative"))
+        for when, sentiment in ((datetime(2024, 9, 1), positive), (datetime(2025, 2, 1), negative), (datetime(2025, 9, 1), positive)):
+            FactFeedback.objects.create(
+                service=library, sentiment=sentiment, comments="x" * 100, timestamp=timezone.make_aware(when)
+            )
+
+    def test_counts_follow_the_year_and_semester(self):
+        for params, counts in (({}, (3, 2, 1)), ({"year": 2025}, (2, 1, 1)), ({"year": 2025, "semester": 2}, (1, 0, 1))):
+            with self.subTest(params=params):
+                data = self.client.get(reverse("osas_sentiment_dashboard"), params).json()
+                self.assertEqual((data["total"], data["positive"], data["negative"]), counts)
+
+    def test_bad_filters_get_a_json_error(self):
+        for params in ({"year": "abc"}, {"semester": "3"}, {"limit": "50"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("recent-osas-feedback"), params)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(next(iter(params)), response.json()["errors"])
+
+    def test_recent_comments_are_shortened(self):
+        items = self.client.get(reverse("recent-osas-feedback"), {"limit": 2}).json()
+        self.assertEqual([len(item["comments"]) for item in items], [90, 90])
+
+
 class SignupTests(TestCase):
     def setUp(self):
         department = Department.objects.create(departmentName="Computing")
