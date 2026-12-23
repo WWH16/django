@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from importlib import import_module
 from unittest import mock
 
+import tablib
 from axes.models import AccessAttempt
 from django.apps import apps
 from django.contrib import admin
@@ -18,6 +19,7 @@ from django_recaptcha.fields import ReCaptchaField
 from system.models import (
     Department, Program, Semester, Sentiment, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
 )
+from system.resources import StudentFeedbackResource, StudentResource
 from warehouse.models import DimSentiment, DimService, FactFeedback
 
 
@@ -448,3 +450,34 @@ class FeedbackNameTests(TestCase):
         with self.assertNumQueries(1):
             names = [str(feedback) for feedback in StudentFeedback.objects.order_by("pk")]
         self.assertEqual(names, ["22-0000: Quiet and helpful.", "Anonymous: " + "x" * 39 + "\u2026", "guest_ab: Fine."])
+
+
+class ImportTests(TestCase):
+    def setUp(self):
+        self.program = Program.objects.create(programName="BSIT", department=Department.objects.create(departmentName="CCSICT"))
+        self.service = Service.objects.create(serviceName="Library")
+        ana = Student.objects.create(studentID="22-0000", studentName="Old name", program=self.program)
+        self.old = StudentFeedback.objects.create(student=ana, service=self.service, comments="Old comment.")
+
+    def run_import(self, resource, headers, rows):
+        with CaptureQueriesContext(connection) as queries:
+            result = resource.import_data(tablib.Dataset(*rows, headers=headers))
+        self.assertFalse(result.has_errors() or result.has_validation_errors())
+        return [query["sql"] for query in queries]
+
+    def import_students(self, count=20):
+        rows = [(f"22-{number:04d}", f"Student {number}", self.program.pk) for number in range(count)]
+        return self.run_import(StudentResource(), ["studentID", "studentName", "program"], rows)
+
+    def import_feedback(self, count=20):
+        rows = [
+            (self.old.pk if number == 0 else "", "22-0000", self.service.pk, "", f"Comment {number}.", "2025-03-01 08:00:00")
+            for number in range(count)
+        ]
+        return self.run_import(
+            StudentFeedbackResource(), ["feedbackID", "student", "service", "sentiment", "comments", "timestamp"], rows
+        )
+
+    def test_existing_rows_are_looked_up_once(self):
+        self.assertEqual(sum(sql.startswith('SELECT "system_student".') for sql in self.import_students()), 1)
+        self.assertEqual(sum(sql.startswith('SELECT "system_studentfeedback".') for sql in self.import_feedback()), 1)
