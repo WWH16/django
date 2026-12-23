@@ -568,66 +568,6 @@ async function fetchRecentFeedback() {
     });
   }
 
-  if (typeof document !== 'undefined' && typeof window !== 'undefined') {
-    document.addEventListener('alpine:init', () => {
-      Alpine.data('searchCommand', () => ({
-        openCommandResults: false,
-        items: [],
-        query: '',
-
-        handleOpen() {
-          this.openCommandResults = true;
-          setTimeout(() => {
-            const el = document.querySelector('[data-command-input]');
-            if (el) el.focus();
-          }, 50);
-        },
-
-        handleShortcut(event) {
-          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-            event.preventDefault();
-            this.openCommandResults = true;
-            setTimeout(() => {
-              const el = document.querySelector('[data-command-input]');
-              if (el) el.focus();
-            }, 50);
-          } else if (event.key === 'Escape') {
-            this.openCommandResults = false;
-          }
-        },
-
-        handleContentLoaded(ev) {
-          try {
-            if (typeof SimpleBar !== 'undefined') {
-              document.querySelectorAll('[data-simplebar]').forEach(el => {
-                if (!el.SimpleBar) new SimpleBar(el);
-              });
-            }
-          } catch (e) {}
-        },
-
-        async performSearch() {
-          if (!this.query || this.query.trim().length < 1) {
-            this.items = [];
-            return;
-          }
-
-          const q = this.query.toLowerCase();
-          const services = (currentData?.services || [])
-            .filter(s => (s.name || s.service || '').toLowerCase().includes(q));
-
-          this.items = services.map(s => ({
-            title: s.name || s.service,
-            subtitle: `${s.positive || 0} / ${s.negative || 0}`
-          }));
-        },
-
-        addItem(item) { this.items.push(item); },
-        close() { this.openCommandResults = false; }
-      }));
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', function () {
     observeThemeChanges();
     initializeEventHandlers();
