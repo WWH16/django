@@ -41,34 +41,36 @@
     </div>
 
     <dialog id="filter-drawer" aria-label="Filter feedback">
-      <div class="offcanvas-body">
+      <form method="dialog" id="filter-form">
+        <div class="offcanvas-body">
 
-        <div class="filter-section">
-          <h6>By year</h6>
-          <ul id="year-filter">
-            <li class="filter-option active" data-value="all">All Time</li>
-            {% for year in feedback_years %}
-            <li class="filter-option" data-value="{{ year.year }}">{{ year.year }}</li>
-            {% endfor %}
-            <li class="filter-option reset" data-value="-">Reset Filter</li>
-          </ul>
+          <div class="filter-section">
+            <h6>By year</h6>
+            <div class="filter-list">
+              <label class="filter-option"><input type="radio" name="year" value="" checked> All Time</label>
+              {% for year in feedback_years %}
+              <label class="filter-option"><input type="radio" name="year" value="{{ year.year }}"> {{ year.year }}</label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="filter-section">
+            <h6>By semester</h6>
+            <div class="filter-list">
+              <label class="filter-option"><input type="radio" name="semester" value="" checked> All Semesters</label>
+              {% for semester in semesters %}
+              <label class="filter-option"><input type="radio" name="semester" value="{{ semester.term }}"> {{ semester }}</label>
+              {% endfor %}
+            </div>
+          </div>
+
         </div>
 
-        <div class="filter-section">
-          <h6>By semester</h6>
-          <ul id="semester-filter">
-            <li class="filter-option active" data-value="all">All Semesters</li>
-            {% for semester in semesters %}
-            <li class="filter-option" data-value="{{ semester.term }}">{{ semester }}</li>
-            {% endfor %}
-          </ul>
+        <div class="filter-footer">
+          <button value="reset" class="apply-btn">Reset filters</button>
+          <button value="apply" class="apply-btn">Show counts</button>
         </div>
-
-      </div>
-
-      <div class="filter-footer">
-        <button id="apply-filters" class="apply-btn" type="button">Show counts</button>
-      </div>
+      </form>
     </dialog>
 
     <div class="row">

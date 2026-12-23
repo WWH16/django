@@ -4,10 +4,7 @@
   let osasPieChart, osasBarChart;
   let currentData = null;
 
-  let currentFilters = {
-    year: 'all',
-    semester: 'all'
-  };
+  let currentFilters = { year: '', semester: '' };
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');
@@ -49,9 +46,9 @@
 
     const semesterText = { '1': '1st', '2': '2nd' }[currentFilters.semester];
     let description = 'All Time';
-    if (currentFilters.year !== 'all' && semesterText) {
+    if (currentFilters.year && semesterText) {
       description = `${currentFilters.year}, ${semesterText} Semester`;
-    } else if (currentFilters.year !== 'all') {
+    } else if (currentFilters.year) {
       description = currentFilters.year;
     } else if (semesterText) {
       description = `${semesterText} Semester`;
@@ -258,53 +255,14 @@ function renderCharts(data) {
   }
 }
 
-  function hideDrawer() {
-    document.getElementById('filter-drawer')?.close();
-  }
-
-  function resetFilters() {
-    const yearFilter = document.getElementById('year-filter');
-    const semesterFilter = document.getElementById('semester-filter');
-
-    if (yearFilter) {
-      yearFilter.querySelectorAll('.filter-option').forEach(item => {
-        item.classList.remove('active');
-        if (item.getAttribute('data-value') === 'all') {
-          item.classList.add('active');
-        }
-      });
-    }
-
-    if (semesterFilter) {
-      semesterFilter.querySelectorAll('.filter-option').forEach(item => {
-        item.classList.remove('active');
-        if (item.getAttribute('data-value') === 'all') {
-          item.classList.add('active');
-        }
-      });
-    }
-
-    currentFilters.year = 'all';
-    currentFilters.semester = 'all';
-
-    applyCurrentFilters();
-    hideDrawer();
-  }
-
 function filterParams() {
-  const params = new URLSearchParams();
-  if (currentFilters.year !== 'all') params.set('year', currentFilters.year);
-  if (currentFilters.semester !== 'all') params.set('semester', currentFilters.semester);
-  return params;
+  return new URLSearchParams(Object.entries(currentFilters).filter(([, value]) => value));
 }
 
 async function applyCurrentFilters() {
   try {
-    const yearFilter = document.getElementById('year-filter');
-    const semesterFilter = document.getElementById('semester-filter');
-
-    currentFilters.year = yearFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
-    currentFilters.semester = semesterFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
+    const form = new FormData(document.getElementById('filter-form'));
+    currentFilters = { year: form.get('year'), semester: form.get('semester') };
 
     const response = await fetch(`/api/osas-sentiment-dashboard/?${filterParams()}`, {
       headers: { 'Accept': 'application/json' }
@@ -594,80 +552,21 @@ async function fetchRecentFeedback() {
   }
 
   function initializeEventHandlers() {
-    const filterBtn = document.getElementById('filter-btn');
-    const filterDrawer = document.getElementById('filter-drawer');
-    const yearFilter = document.getElementById('year-filter');
-    const semesterFilter = document.getElementById('semester-filter');
-    const applyFiltersBtn = document.getElementById('apply-filters');
+    const dialog = document.getElementById('filter-drawer');
+    const form = document.getElementById('filter-form');
 
-    if (filterBtn && filterDrawer) {
-      filterBtn.addEventListener('click', () => filterDrawer.showModal());
-      filterDrawer.addEventListener('click', (e) => {
-        if (e.target === filterDrawer) hideDrawer();
-      });
-    }
-
-    if (yearFilter) {
-      yearFilter.addEventListener('click', function (clickEvent) {
-        if (clickEvent.target.classList.contains('filter-option')) {
-          const clickedValue = clickEvent.target.getAttribute('data-value');
-
-          if (clickedValue === '-') {
-            resetFilters();
-            return;
-          }
-
-          yearFilter.querySelectorAll('.filter-option').forEach(option => {
-            option.classList.remove('active');
-          });
-          clickEvent.target.classList.add('active');
-        }
-      });
-    }
-
-    if (semesterFilter) {
-      semesterFilter.addEventListener('click', function (clickEvent) {
-        if (clickEvent.target.classList.contains('filter-option')) {
-          semesterFilter.querySelectorAll('.filter-option').forEach(option => {
-            option.classList.remove('active');
-          });
-          clickEvent.target.classList.add('active');
-        }
-      });
-    }
-
-    if (applyFiltersBtn) {
-      applyFiltersBtn.addEventListener('click', function () {
-        applyCurrentFilters();
-        hideDrawer();
-      });
-    }
+    document.getElementById('filter-btn').addEventListener('click', () => {
+      dialog.returnValue = '';
+      dialog.showModal();
+    });
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'reset') form.reset();
+      if (dialog.returnValue) applyCurrentFilters();
+    });
   }
-
-  window.applyYearFilter = function (yearValue, semesterValue) {
-    const yearFilter = document.getElementById('year-filter');
-    const semesterFilter = document.getElementById('semester-filter');
-
-    if (yearFilter && semesterFilter) {
-      yearFilter.querySelectorAll('.filter-option').forEach(option => {
-        option.classList.remove('active');
-        if (option.getAttribute('data-value') === yearValue) {
-          option.classList.add('active');
-        }
-      });
-
-      semesterFilter.querySelectorAll('.filter-option').forEach(option => {
-        option.classList.remove('active');
-        if (option.getAttribute('data-value') === semesterValue) {
-          option.classList.add('active');
-        }
-      });
-
-      currentFilters.year = yearValue;
-      currentFilters.semester = semesterValue;
-      applyCurrentFilters();
-    }
-  };
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     document.addEventListener('alpine:init', () => {

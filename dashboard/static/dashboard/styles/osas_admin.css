@@ -537,7 +537,7 @@
   color: #e2e8f0;
 }
 
-.filter-section ul {
+.filter-section .filter-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -546,7 +546,7 @@
   overflow: hidden;
 }
 
-.dark .filter-section ul {
+.dark .filter-section .filter-list {
   border: 1px solid #374151;
 }
 
@@ -570,7 +570,7 @@
   background: #f9fafb;
 }
 
-.filter-option.active {
+.filter-option:has(:checked) {
   color: #16a34a;
   font-weight: 500;
   background: #fff;
@@ -584,7 +584,7 @@
   background: #2d3748;
 }
 
-.dark .filter-option.active {
+.dark .filter-option:has(:checked) {
   color: #22c55e;
   background: transparent;
 }
@@ -683,7 +683,7 @@
   color: var(--drawer-text);
 }
 
-.filter-section ul {
+.filter-section .filter-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -693,6 +693,7 @@
 }
 
 .filter-option {
+  display: block;
   padding: 0.5rem 0.75rem;
   cursor: pointer;
   font-size: 13px;
@@ -704,16 +705,22 @@
   border-bottom: none;
 }
 
-.filter-option.active {
+.filter-option:has(:checked) {
   color: var(--drawer-active);
   font-weight: 600;
 }
 
-.filter-option.reset {
-  font-weight: 500;
+.filter-option input {
+  margin-right: 0.5rem;
+  accent-color: var(--drawer-active);
+}
+
+#filter-form {
+  display: contents;
 }
 
 .filter-footer {
+  gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-top: 1px solid var(--drawer-border);
   background: var(--footer-bg);
