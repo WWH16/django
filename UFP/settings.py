@@ -91,6 +91,14 @@ DATABASES = {
     }
 }
 
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+        'OPTIONS': {'MAX_ENTRIES': 10000},
+    }
+}
+
 
 AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',
