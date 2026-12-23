@@ -560,46 +560,26 @@ async function fetchRecentFeedback() {
       });
     }
 
-    ['wifi', 'admission', 'scholarship', 'library'].forEach(id => {
-      ['positive', 'neutral', 'negative'].forEach(kind => {
-        const el = document.getElementById(`${id}-${kind}`);
-        if (el) el.textContent = '0';
-      });
-      const sEl = document.getElementById(`${id}-satisfaction`);
-      if (sEl) sEl.textContent = '0% Satisfaction';
-    });
-
-    const nameToId = (n) => {
-      const s = (n || '').toLowerCase();
-      if (s.includes('wi-fi') || s.includes('wifi')) return 'wifi';
-      if (s.includes('admission')) return 'admission';
-      if (s.includes('scholar')) return 'scholarship';
-      if (s.includes('library')) return 'library';
-      return null;
-    };
-
-    (data.services || []).forEach(svc => {
-      const id = nameToId(svc.name);
-      if (!id) return;
-
-      const p = Number(svc.positive || 0);
-      const u = Number(svc.neutral || 0);
-      const n = Number(svc.negative || 0);
-      const t = p + u + n;
-      const sat = t ? Math.round((p / t) * 100) : 0;
-
-      const posEl = el(`${id}-positive`);
-      const neuEl = el(`${id}-neutral`);
-      const negEl = el(`${id}-negative`);
-      const satEl = el(`${id}-satisfaction`);
-
-      if (posEl) posEl.textContent = p.toLocaleString();
-      if (neuEl) neuEl.textContent = u.toLocaleString();
-      if (negEl) negEl.textContent = n.toLocaleString();
-      if (satEl) satEl.textContent = `${sat}% Positive Sentiments`;
-    });
+    renderServiceCards(data.services || []);
 
     renderActionItems(data);
+  }
+
+  function renderServiceCards(services) {
+    const template = document.getElementById('service-card');
+    const cards = services.map(svc => {
+      const card = template.content.cloneNode(true);
+      const field = name => card.querySelector(`[data-field="${name}"]`);
+      field('name').textContent = svc.name;
+      field('positive').textContent = svc.positive.toLocaleString();
+      field('neutral').textContent = svc.neutral.toLocaleString();
+      field('negative').textContent = svc.negative.toLocaleString();
+      field('satisfaction').textContent = `${svc.satisfaction}% Positive Sentiments`;
+      return card;
+    });
+    const container = document.getElementById('service-cards');
+    container.replaceChildren(...cards);
+    if (!cards.length) container.innerHTML = '<p class="text-muted">No feedback for these filters.</p>';
   }
 
   function observeThemeChanges() {

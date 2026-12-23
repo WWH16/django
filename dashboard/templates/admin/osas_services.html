@@ -221,96 +221,27 @@
       </div>
 
       <div class="col-lg-6 mb-4">
-        <div class="row">
+        <div class="row" id="service-cards"></div>
+        <template id="service-card">
           <div class="col-md-6 mb-4">
             <div
               class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-                Wi-Fi Services
-              </h2>
+              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
               <p class="text-xs text-muted mb-2">
-                <span id="wifi-positive">0</span> Positive •
-                <span id="wifi-neutral">0</span> Neutral •
-                <span id="wifi-negative">0</span> Negative
+                <span data-field="positive"></span> Positive •
+                <span data-field="neutral"></span> Neutral •
+                <span data-field="negative"></span> Negative
               </p>
               <div class="mt-2">
                 <span
                   class="bg-gray-200 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-                  id="wifi-satisfaction">
-                  0% Satisfaction
-                </span>
+                  data-field="satisfaction"></span>
               </div>
               <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">wifi</span>
+                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">support_agent</span>
             </div>
           </div>
-          <div class="col-md-6 mb-4">
-            <div
-              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-                College Admission
-              </h2>
-              <p class="text-xs text-muted mb-2">
-                <span id="admission-positive">0</span> Positive •
-                <span id="admission-neutral">0</span> Neutral •
-                <span id="admission-negative">0</span> Negative
-              </p>
-              <div class="mt-2">
-                <span
-                  class="bg-gray-200 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-                  id="admission-satisfaction">
-                  0% Satisfaction
-                </span>
-              </div>
-              <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">school</span>
-            </div>
-          </div>
-          <div class="col-md-6 mb-4">
-            <div
-              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-                Scholarship Services
-              </h2>
-              <p class="text-xs text-muted mb-2">
-                <span id="scholarship-positive">0</span> Positive •
-                <span id="scholarship-neutral">0</span> Neutral •
-                <span id="scholarship-negative">0</span> Negative
-              </p>
-              <div class="mt-2">
-                <span
-                  class="bg-gray-200 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-                  id="scholarship-satisfaction">
-                  0% Satisfaction
-                </span>
-              </div>
-              <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">volunteer_activism</span>
-            </div>
-          </div>
-          <div class="col-md-6 mb-4">
-            <div
-              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-                Library Facility
-              </h2>
-              <p class="text-xs text-muted mb-2">
-                <span id="library-positive">0</span> Positive •
-                <span id="library-neutral">0</span> Neutral •
-                <span id="library-negative">0</span> Negative
-              </p>
-              <div class="mt-2">
-                <span
-                  class="bg-gray-200 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-                  id="library-satisfaction">
-                  0% Satisfaction
-                </span>
-              </div>
-              <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">local_library</span>
-            </div>
-          </div>
-        </div>
+        </template>
       </div>
     </div>
 
