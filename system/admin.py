@@ -8,7 +8,7 @@ from django.utils.text import smart_split
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
 
-from import_export.admin import ImportExportModelAdmin
+from import_export.admin import ExportActionModelAdmin, ImportExportModelAdmin
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
 
@@ -108,14 +108,13 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 
 
 @admin.register(FactFeedback)
-class FactFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
+class FactFeedbackAdmin(ModelAdmin, ExportActionModelAdmin):
     resource_class = FactFeedbackResource
     list_display = ('service', 'comments', 'sentiment', 'timestamp')
     list_select_related = ('service', 'sentiment')
     list_per_page = 25
     list_filter = ('service', 'sentiment', SemesterFilter)
     date_hierarchy = 'timestamp'
-    import_form_class = ImportForm
     export_form_class = ExportForm
 
 

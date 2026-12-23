@@ -33,5 +33,4 @@ class FactFeedbackResource(resources.ModelResource):
     
     class Meta:
         model = FactFeedback
-        import_id_fields = ('feedback_id',)
         fields = ('service', 'sentiment', 'comments', 'timestamp')

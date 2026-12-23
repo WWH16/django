@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse, reverse_lazy
+from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
@@ -113,6 +113,19 @@ class AdminSpeedTests(TestCase):
         response = self.client.get(reverse("admin:jsi18n"))
         self.assertContains(response, "django.gettext")
         self.assertIn("max-age=86400", response.headers["Cache-Control"])
+
+    def test_warehouse_rows_can_be_exported_but_not_imported(self):
+        FactFeedback.objects.create(
+            service=DimService.objects.create(service_name="Library"),
+            sentiment=DimSentiment.objects.create(label="Positive"),
+            comments="Good",
+            timestamp=timezone.now(),
+        )
+        with self.assertRaises(NoReverseMatch):
+            reverse("admin:warehouse_factfeedback_import")
+        response = self.client.post(reverse("admin:warehouse_factfeedback_export"), {"format": "0"})
+        self.assertIn("attachment", response.headers["Content-Disposition"])
+        self.assertIn(b"Library,Positive,Good", response.content)
 
     def test_growing_lists_show_25_rows(self):
         for model in (Student, StudentFeedback, StudentActivityLog, FactFeedback):
