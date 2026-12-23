@@ -3,14 +3,14 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.views import PasswordChangeView
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
+from django.urls import reverse_lazy
 from django.utils.timezone import localtime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -120,18 +120,18 @@ def admin_osas_services(request):
     return TemplateResponse(request, 'admin/osas_services.html', context)
 
 
-@login_required
-def change_password(request):
-    if request.method == 'POST':
-        form = PasswordChangeForm(request.user, request.POST)
-        if form.is_valid():
-            user = form.save()
-            update_session_auth_hash(request, user)
-            log_activity(user, StudentActivityLog.Activity.PASSWORD_CHANGED)
-            messages.success(request, 'Your password was changed successfully.')
-            return redirect('profile')
+class ChangePasswordView(PasswordChangeView):
+    template_name = "studentDashboard/change_password.html"
+    success_url = reverse_lazy("profile")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log_activity(self.request.user, StudentActivityLog.Activity.PASSWORD_CHANGED)
+        messages.success(self.request, "Your password was changed successfully.")
+        return response
+
+    def form_invalid(self, form):
         for errors in form.errors.values():
             for error in errors:
-                messages.error(request, error)
-
-    return render(request, 'studentDashboard/change_password.html')
+                messages.error(self.request, error)
+        return super().form_invalid(form)

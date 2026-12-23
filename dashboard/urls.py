@@ -7,5 +7,5 @@ urlpatterns = [
     path('my-feedback/', views.my_feedback, name='my_feedback'),
     path('profile/', views.profile, name='profile'),
     path('profile/edit/', views.edit_student_profile, name='edit_profile'),
-    path('change-password/', views.change_password, name='change_password'),
+    path('change-password/', views.ChangePasswordView.as_view(), name='change_password'),
 ]

@@ -146,6 +146,21 @@ class PasswordResetTests(TestCase):
         self.assertIn("//testserver/accounts/reset/", mail.outbox[0].body)
 
 
+class ChangePasswordTests(TestCase):
+    def test_student_stays_logged_in_with_the_new_password(self):
+        user = User.objects.create_user("22-0001", password="old-horse-battery")
+        Student.objects.create(studentID="22-0001", studentName="Ana")
+        self.client.force_login(user)
+        response = self.client.post(reverse("change_password"), {
+            "old_password": "old-horse-battery",
+            "new_password1": "new-horse-battery",
+            "new_password2": "new-horse-battery",
+        })
+        self.assertRedirects(response, reverse("profile"))
+        self.assertTrue(User.objects.get().check_password("new-horse-battery"))
+        self.assertTrue(StudentActivityLog.objects.filter(activity_type=StudentActivityLog.Activity.PASSWORD_CHANGED).exists())
+
+
 class AnonymousFeedbackTests(TestCase):
     def setUp(self):
         self.service = Service.objects.create(serviceName="Library")
