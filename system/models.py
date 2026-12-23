@@ -37,6 +37,7 @@ class Student(models.Model):
     studentName = models.CharField(max_length=100)
     program = models.ForeignKey(Program, on_delete=models.PROTECT, null=True)
     email = models.EmailField(unique=True, null=True)
+    user = models.OneToOneField(User, on_delete=models.SET_NULL, null=True, blank=True)
 
     def __str__(self):
         return self.studentName
@@ -94,7 +95,7 @@ def within_limit(key, limit, seconds=60 * 60):
 def log_activity(user, activity_type):
     if user is None:
         return
-    student = Student.objects.filter(studentID=user.username).first()
+    student = Student.objects.filter(user=user).first()
     if student:
         StudentActivityLog.objects.create(student=student, activity_type=activity_type)
 

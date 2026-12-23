@@ -30,7 +30,7 @@ def student_required(view):
 
 @student_required
 def my_feedback(request):
-    feedback = StudentFeedback.objects.filter(student=request.user.username).order_by('-timestamp', '-pk')
+    feedback = StudentFeedback.objects.filter(student__user=request.user).order_by('-timestamp', '-pk')
     return render(request, 'studentDashboard/my_feedback.html', {
         'page': Paginator(feedback.select_related('service'), 20).get_page(request.GET.get('page')),
         'latest': feedback.first(),
@@ -38,7 +38,7 @@ def my_feedback(request):
 
 @student_required
 def profile(request):
-    student = Student.objects.filter(studentID=request.user.username).first()
+    student = Student.objects.filter(user=request.user).first()
     return render(request, 'studentDashboard/profile.html', {
         'student': student,
         'user_email': request.user.email or getattr(student, 'email', ''),
@@ -51,7 +51,7 @@ def give_feedback(request):
     guest_id = None if request.user.is_authenticated else request.session.get("guest_id")
     if not (request.user.is_authenticated or guest_id):
         return redirect_to_login(request.get_full_path(), "login_student")
-    student = None if guest_id else Student.objects.filter(studentID=request.user.username).first()
+    student = None if guest_id else Student.objects.filter(user=request.user).first()
     form = FeedbackForm(request.POST or None)
 
     if form.errors:
@@ -84,7 +84,7 @@ def edit_student_profile(request):
         with transaction.atomic():
             user = form.save()
             columns = {"first_name": "studentName", "email": "email"}
-            Student.objects.filter(studentID=user.username).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
+            Student.objects.filter(user=user).update(**{columns[f]: getattr(user, f) for f in form.changed_data})
         log_activity(user, StudentActivityLog.Activity.PROFILE_UPDATED)
         messages.success(request, "Profile updated.")
     return redirect("profile")

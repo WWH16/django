@@ -68,6 +68,7 @@ class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     list_per_page = 25
     search_fields = ('studentName',)
     list_filter = ('program',)
+    raw_id_fields = ('user',)
     import_form_class = ImportForm
     export_form_class = ExportForm
 

@@ -161,7 +161,7 @@ class PasswordResetTests(TestCase):
 class ChangePasswordTests(TestCase):
     def test_student_stays_logged_in_with_the_new_password(self):
         user = User.objects.create_user("22-0001", password="old-horse-battery")
-        Student.objects.create(studentID="22-0001", studentName="Ana")
+        Student.objects.create(studentID="22-0001", studentName="Ana", user=user)
         self.client.force_login(user)
         response = self.client.post(reverse("change_password"), {
             "old_password": "old-horse-battery",
@@ -179,8 +179,9 @@ class AnonymousFeedbackTests(TestCase):
         self.form = {"service": self.service.pk, "comments": "Too noisy"}
 
     def test_anonymous_feedback_keeps_no_trace_of_the_student(self):
-        Student.objects.create(studentID="22-0001", studentName="Ana")
-        self.client.force_login(User.objects.create_user("22-0001"))
+        user = User.objects.create_user("22-0001")
+        Student.objects.create(studentID="22-0001", studentName="Ana", user=user)
+        self.client.force_login(user)
         self.client.post(reverse("give_feedback"), {**self.form, "anonymous": "on"})
         feedback = StudentFeedback.objects.get()
         self.assertIsNone(feedback.student)
@@ -193,9 +194,10 @@ class AnonymousFeedbackTests(TestCase):
         self.assertEqual(StudentFeedback.objects.get().guest_id, self.client.session["guest_id"])
 
     def test_student_with_an_old_guest_id_gives_feedback_as_the_student(self):
-        student = Student.objects.create(studentID="22-0001", studentName="Ana")
+        user = User.objects.create_user("22-0001")
+        student = Student.objects.create(studentID="22-0001", studentName="Ana", user=user)
         self.client.post(reverse("guest_login"))
-        self.client.force_login(User.objects.create_user("22-0001"))
+        self.client.force_login(user)
         self.client.post(reverse("give_feedback"), self.form)
         feedback = StudentFeedback.objects.get()
         self.assertEqual((feedback.student, feedback.guest_id), (student, None))
@@ -355,14 +357,21 @@ class SignupTests(TestCase):
     def test_new_student_gets_a_record(self):
         self.assertRedirects(self.sign_up(), reverse("login_student"))
         student = Student.objects.get()
-        self.assertEqual((student.studentName, student.program), ("Ana", self.bsit))
+        self.assertEqual((student.studentName, student.program, student.user), ("Ana", self.bsit, User.objects.get()))
 
     def test_imported_student_keeps_the_imported_record(self):
         Student.objects.create(studentID="22-0001", studentName="Ana Cruz", program=self.bscs)
         self.assertRedirects(self.sign_up(), reverse("login_student"))
         student = Student.objects.get()
         self.assertEqual((student.studentName, student.program), ("Ana Cruz", self.bscs))
-        self.assertTrue(User.objects.filter(username="22-0001").exists())
+        self.assertEqual(student.user, User.objects.get(username="22-0001"))
+
+    def test_migration_links_students_to_their_accounts(self):
+        user = User.objects.create_user("22-0001")
+        Student.objects.create(studentID="22-0001", studentName="Ana")
+        Student.objects.create(studentID="22-0002", studentName="Ben")
+        import_module("system.migrations.0009_student_user").link_students_to_users(apps, None)
+        self.assertEqual(dict(Student.objects.values_list("studentID", "user")), {"22-0001": user.pk, "22-0002": None})
 
     def test_taken_ids_are_refused(self):
         User.objects.create_user("22-0001")
@@ -415,8 +424,8 @@ class AdminDeleteTests(TestCase):
 
 class ProfileEmailTests(TestCase):
     def setUp(self):
-        Student.objects.create(studentID="22-0001", studentName="Ana")
         self.user = User.objects.create_user("22-0001", "ana@example.com", first_name="Ana")
+        self.student = Student.objects.create(studentID="22-0001", studentName="Ana", user=self.user)
         self.client.force_login(self.user)
 
     def save_profile(self, name, email):
@@ -431,14 +440,17 @@ class ProfileEmailTests(TestCase):
     def test_name_can_change_while_an_old_duplicate_email_exists(self):
         User.objects.create_user("22-0002", "ana@example.com")
         self.assertEqual(self.save_profile("Ana Cruz", "ana@example.com"), ("Ana Cruz", "ana@example.com"))
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.studentName, "Ana Cruz")
 
 
 class MyFeedbackTests(TestCase):
     url = reverse_lazy("my_feedback")
 
     def setUp(self):
-        self.student = Student.objects.create(studentID="22-0001", studentName="Ana")
-        self.client.force_login(User.objects.create_user("22-0001"))
+        user = User.objects.create_user("22-0001")
+        self.student = Student.objects.create(studentID="22-0001", studentName="Ana", user=user)
+        self.client.force_login(user)
 
     def add_feedback(self, number):
         StudentFeedback.objects.create(

@@ -34,7 +34,8 @@ def register_view(request):
             )
             student.program = student.program or form.cleaned_data["program"]
             student.email = student.email or user.email
-            student.save(update_fields=["program", "email"])
+            student.user = user
+            student.save(update_fields=["program", "email", "user"])
             StudentActivityLog.objects.create(student=student, activity_type=StudentActivityLog.Activity.ACCOUNT_CREATED)
         messages.success(request, "Student account created successfully! You can now login.")
         return redirect("login_student")
