@@ -94,6 +94,13 @@
     return e;
   };
 
+  const block = s => {
+    const e = bar(s.w + 'px', 'skeleton');
+    e.style.height = s.h + 'px';
+    e.style.maxWidth = '100%';
+    return e;
+  };
+
   const makeTable = (s, q) => {
     const head = make(s.h, q);
     s.x.forEach((w, j) => {
@@ -115,7 +122,7 @@
       : Array.isArray(s) ? node(s[0], s[1], s[2].map(c => make(c, q)))
       : s.t !== undefined ? makeTable(s, q)
       : s.c !== undefined ? node('span', s.c, [q.get(s.n) || '\u00a0'])
-      : '';
+      : block(s);
 
   const hide = () => {
     clearTimeout(timer);
@@ -157,7 +164,7 @@
   const start = (url, event) => {
     hide();
     const k = key(url.pathname);
-    const rec = k && !/\/(add|change)\/$/.test(k) && ((k === key(location.pathname) && current) || read(k));
+    const rec = k && ((k === key(location.pathname) && current) || read(k));
     if (rec) timer = setTimeout(() => event.defaultPrevented || show(rec, url), 150);
   };
 
