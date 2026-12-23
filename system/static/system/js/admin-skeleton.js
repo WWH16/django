@@ -16,18 +16,24 @@
     return m && m[1] + (m[2] === 'add/' ? m[2] : m[2] ? '*/change/' : '');
   };
 
-  const width = n => {
+  const rect = n => {
     range.selectNodeContents(n);
-    return range.getBoundingClientRect().width;
+    return range.getBoundingClientRect();
   };
+
+  const width = n => rect(n).width;
+
+  const median = xs => xs.sort((a, b) => a - b)[xs.length >> 1];
 
   const fill = cells => {
     const control = cells[0].querySelector('input:not([type=hidden]), select, textarea');
     if (control) return {c: control.className};
     const style = getComputedStyle(cells[0]);
     const box = cells[0].clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const widths = cells.map(width).sort((a, b) => a - b);
-    return box > 0 ? round(Math.min(1, widths[widths.length >> 1] / box)) : 0;
+    const rects = cells.map(rect);
+    const w = box > 0 ? round(Math.min(1, median(rects.map(r => r.width)) / box)) : 0;
+    const lines = Math.round(median(rects.map(r => r.height)) / parseFloat(style.lineHeight));
+    return lines > 1 ? {r: w, l: lines} : w;
   };
 
   const snapTable = () => {
@@ -101,6 +107,14 @@
     return e;
   };
 
+  const stack = f => {
+    const e = node('span', '', Array.from({length: f.l}, (_, i) => i ? [node('br', '', []), bar('100%')] : [bar('100%')]).flat());
+    e.style.display = 'inline-block';
+    e.style.verticalAlign = 'top';
+    e.style.width = f.r * 100 + '%';
+    return e;
+  };
+
   const makeTable = (s, q) => {
     const head = make(s.h, q);
     s.x.forEach((w, j) => {
@@ -108,7 +122,7 @@
     });
     const rows = Array.from({length: s.n}, (_, i) => node('tbody', s.b[i % s.b.length], [
       node('tr', s.r, s.c.map(([tag, cls, label, f]) => {
-        const cell = node(tag, cls, [typeof f === 'number' ? bar(f * 100 + '%') : make(f, q)]);
+        const cell = node(tag, cls, [typeof f === 'number' ? bar(f * 100 + '%') : f.l ? stack(f) : make(f, q)]);
         cell.dataset.label = label;
         return cell;
       })),
