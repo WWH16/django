@@ -273,7 +273,7 @@ class FeedbackLimitTests(TestCase):
         response = self.client.post(self.url, {**self.form, "comments": "Keep <this> text", "anonymous": "on"})
         self.assertEqual(StudentFeedback.objects.count(), 20)
         self.assertContains(response, "Keep &lt;this&gt; text</textarea>")
-        self.assertContains(response, 'name="anonymous" checked')
+        self.assertContains(response, 'id="id_anonymous" checked')
         self.assertContains(response, f'value="{self.form["service"]}" selected')
 
 

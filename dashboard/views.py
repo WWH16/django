@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
-from system.models import Semester, Service, Student, StudentActivityLog, StudentFeedback, log_activity
+from system.models import Semester, Student, StudentActivityLog, StudentFeedback, log_activity
 from warehouse.models import WORDCLOUD_PATH, FactFeedback
 
 from .forms import FeedbackForm, ProfileForm
@@ -74,10 +74,7 @@ def give_feedback(request):
         messages.success(request, "Thank you for your feedback!")
         return redirect("give_feedback")
 
-    return render(request, "studentDashboard/feedback_form.html", {
-        "form": form,
-        "services": Service.objects.order_by("serviceName"),
-    })
+    return render(request, "studentDashboard/feedback_form.html", {"form": form})
 
 
 @login_required
