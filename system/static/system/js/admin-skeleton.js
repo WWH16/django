@@ -3,7 +3,11 @@
   const SKIP = /^(script|style|template|noscript|svg)$/;
   const CONTROL = /^(input|select|textarea|img|canvas|iframe|video)$/;
   const LABEL = /^(label|legend|summary|th|h[1-6])$/;
+  const TAGS = {a: 'span', button: 'span', form: 'div'};
   const range = document.createRange();
+  let current = null;
+  let shown = null;
+  let timer = 0;
 
   const round = x => Math.round(x * 1000) / 1000;
 
@@ -68,5 +72,119 @@
     return rec;
   };
 
-  window.addEventListener('load', () => document.fonts.ready.then(record));
+  const read = k => {
+    try {
+      return JSON.parse(sessionStorage.getItem(PREFIX + k));
+    } catch {
+      return null;
+    }
+  };
+
+  const node = (tag, cls, kids) => {
+    const e = document.createElement(/^(script|style)$/i.test(tag) ? 'div' : TAGS[tag] || tag);
+    if (cls) e.className = cls;
+    e.append(...kids);
+    return e;
+  };
+
+  const bar = (w, cls = 'skeleton-inline') => {
+    const e = node('span', cls, []);
+    e.style.width = w;
+    e.setAttribute('aria-hidden', 'true');
+    return e;
+  };
+
+  const makeTable = (s, q) => {
+    const head = make(s.h, q);
+    s.x.forEach((w, j) => {
+      if (w && head.cells[j]) head.cells[j].style.width = w * 100 + '%';
+    });
+    const rows = Array.from({length: s.n}, (_, i) => node('tbody', s.b[i % s.b.length], [
+      node('tr', s.r, s.c.map(([tag, cls, label, f]) => {
+        const cell = node(tag, cls, [typeof f === 'number' ? bar(f * 100 + '%') : make(f, q)]);
+        cell.dataset.label = label;
+        return cell;
+      })),
+    ]));
+    return node('div', s.w, [node('table', s.t, [node('thead', '', [head]), ...rows])]);
+  };
+
+  const make = (s, q) =>
+    typeof s === 'string' ? s
+      : typeof s === 'number' ? bar(s + 'px')
+      : Array.isArray(s) ? node(s[0], s[1], s[2].map(c => make(c, q)))
+      : s.t !== undefined ? makeTable(s, q)
+      : s.c !== undefined ? node('span', s.c, [q.get(s.n) || '\u00a0'])
+      : '';
+
+  const hide = () => {
+    clearTimeout(timer);
+    if (!shown) return;
+    const {content, busy, hidden, nodes, foot} = shown;
+    shown = null;
+    nodes.forEach(n => n.remove());
+    hidden.forEach(n => n.classList.remove('loaded-only'));
+    if (foot) foot.hidden = false;
+    if (busy === null) content.removeAttribute('aria-busy');
+    else content.setAttribute('aria-busy', busy);
+  };
+
+  const show = (rec, url) => {
+    const content = document.getElementById('content');
+    if (!content) return;
+    const nodes = [node('div', '', rec.body.map(s => make(s, url.searchParams)))];
+    if (rec.foot) nodes.push(make(rec.foot, url.searchParams));
+    for (const n of nodes) {
+      n.inert = true;
+      n.setAttribute('aria-hidden', 'true');
+      n.setAttribute('aria-busy', 'true');
+    }
+    const foot = content.parentElement.nextElementSibling;
+    shown = {
+      content,
+      busy: content.getAttribute('aria-busy'),
+      hidden: [...content.children].filter(c => !c.classList.contains('loaded-only')),
+      nodes,
+      foot: foot && !foot.hidden ? foot : null,
+    };
+    content.setAttribute('aria-busy', 'true');
+    shown.hidden.forEach(c => c.classList.add('loaded-only'));
+    if (shown.foot) shown.foot.hidden = true;
+    content.append(nodes[0]);
+    if (nodes[1]) content.parentElement.after(nodes[1]);
+  };
+
+  const start = (url, event) => {
+    hide();
+    const k = key(url.pathname);
+    const rec = k && !/\/(add|change)\/$/.test(k) && ((k === key(location.pathname) && current) || read(k));
+    if (rec) timer = setTimeout(() => event.defaultPrevented || show(rec, url), 150);
+  };
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('target')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin === location.origin && url.pathname + url.search !== location.pathname + location.search) start(url, event);
+  }, true);
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (form.method !== 'get' || form.hasAttribute('target') || !form.closest('#content')) return;
+    const url = new URL(form.action, location.href);
+    url.search = new URLSearchParams(new FormData(form, event.submitter));
+    start(url, event);
+  }, true);
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hide();
+  }, true);
+
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) hide();
+  });
+
+  window.addEventListener('load', () => document.fonts.ready.then(() => {
+    if (!shown) current = record();
+  }));
 })();
