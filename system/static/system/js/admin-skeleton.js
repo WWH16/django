@@ -127,13 +127,14 @@
   const hide = () => {
     clearTimeout(timer);
     if (!shown) return;
-    const {content, busy, hidden, nodes, foot} = shown;
+    const {content, busy, hidden, nodes, foot, focus} = shown;
     shown = null;
     nodes.forEach(n => n.remove());
     hidden.forEach(n => n.classList.remove('loaded-only'));
     if (foot) foot.hidden = false;
     if (busy === null) content.removeAttribute('aria-busy');
     else content.setAttribute('aria-busy', busy);
+    if (document.activeElement === document.body && focus?.isConnected) focus.focus({preventScroll: true});
   };
 
   const show = (rec, url) => {
@@ -153,6 +154,7 @@
       hidden: [...content.children].filter(c => !c.classList.contains('loaded-only')),
       nodes,
       foot: foot && !foot.hidden ? foot : null,
+      focus: document.activeElement,
     };
     content.setAttribute('aria-busy', 'true');
     shown.hidden.forEach(c => c.classList.add('loaded-only'));
@@ -170,7 +172,7 @@
 
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
-    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('target')) return;
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('target') || link.hasAttribute('download')) return;
     const url = new URL(link.href, location.href);
     if (url.origin === location.origin && url.pathname + url.search !== location.pathname + location.search) start(url, event);
   }, true);
