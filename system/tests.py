@@ -481,3 +481,18 @@ class ImportTests(TestCase):
     def test_existing_rows_are_looked_up_once(self):
         self.assertEqual(sum(sql.startswith('SELECT "system_student".') for sql in self.import_students()), 1)
         self.assertEqual(sum(sql.startswith('SELECT "system_studentfeedback".') for sql in self.import_feedback()), 1)
+
+    def test_rows_are_saved_in_bulk(self):
+        saved = {"system_student": self.import_students(), "system_studentfeedback": self.import_feedback()}
+        for table, statements in saved.items():
+            for verb in ("INSERT INTO", "UPDATE"):
+                with self.subTest(table=table, verb=verb):
+                    self.assertEqual(sum(sql.startswith(f'{verb} "{table}"') for sql in statements), 1)
+        self.assertEqual(
+            list(Student.objects.order_by("pk").values_list("studentName", flat=True)),
+            [f"Student {number}" for number in range(20)],
+        )
+        self.assertEqual(
+            sorted(StudentFeedback.objects.values_list("comments", flat=True)),
+            sorted(f"Comment {number}." for number in range(20)),
+        )

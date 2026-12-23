@@ -9,6 +9,7 @@ class StudentResource(resources.ModelResource):
         import_id_fields = ('studentID',)
         fields = ('studentID', 'studentName', 'program')
         instance_loader_class = CachedInstanceLoader
+        use_bulk = True
 
 class StudentFeedbackResource(resources.ModelResource):
     class Meta:
@@ -18,6 +19,7 @@ class StudentFeedbackResource(resources.ModelResource):
             'feedbackID', 'student', 'service', 'sentiment', 'comments', 'timestamp'
         )
         instance_loader_class = CachedInstanceLoader
+        use_bulk = True
 
 class FactFeedbackResource(resources.ModelResource):
     service = fields.Field(
