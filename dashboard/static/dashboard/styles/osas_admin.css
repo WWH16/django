@@ -343,6 +343,20 @@
   visibility: hidden;
 }
 
+.chart-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  text-align: center;
+}
+
+.chart-error:empty {
+  display: none;
+}
+
 .chart-skeleton {
   display: none;
   position: absolute;

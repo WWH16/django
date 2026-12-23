@@ -181,6 +181,7 @@
           </div>
           <div class="chart-area">
             <canvas id="osasBarChart" style="width:100%;height:400px;"></canvas>
+            <p class="chart-error loaded-only text-muted"></p>
             <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
               <div class="chart-skeleton-legend">
                 <span><i style="--series: 75, 192, 192"></i>Positive</span>
@@ -217,6 +218,7 @@
           </div>
           <div class="chart-area">
             <canvas id="osasPieChart" style="width:100%;height:400px;"></canvas>
+            <p class="chart-error loaded-only text-muted"></p>
             <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
               <svg class="skeleton pie-skeleton" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"></circle></svg>
               <div class="chart-skeleton-legend pie-skeleton-legend">
@@ -260,7 +262,7 @@
       </div>
 
       <div class="col-lg-6 mb-4">
-        <div class="row" id="service-cards" aria-busy="true" data-loads="dashboard">
+        <div class="row" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
           {% for name in service_names %}
           <div class="col-md-6 mb-4" aria-hidden="true">
             <div
@@ -313,7 +315,7 @@
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <ul class="list-group list-group-flush text-font-important-light dark:text-font-important-dark"
-            id="recent-feedback-list" aria-busy="true" data-loads="recent">
+            id="recent-feedback-list" aria-busy="true" data-loads="recent" data-skeleton>
             {% for row in "12345" %}
             <li class="list-group-item" aria-hidden="true">
               <div class="row align-items-center">
@@ -339,7 +341,7 @@
             Service Improvement Priority
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div class="flex flex-col gap-4" id="service-priority-list" aria-busy="true" data-loads="dashboard">
+          <div class="flex flex-col gap-4" id="service-priority-list" aria-busy="true" data-loads="dashboard" data-skeleton>
             {% for name in service_names %}
             <h4 class="small fw-bold" aria-hidden="true"><span class="skeleton-inline" style="width:9rem"></span><span
                 class="float-end"><span class="skeleton-inline" style="width:3.5rem"></span></span></h4>
@@ -354,7 +356,7 @@
             Action Items & Recommendations
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div id="dynamic-action-items" class="mt-3" aria-busy="true" data-loads="dashboard">
+          <div id="dynamic-action-items" class="mt-3" aria-busy="true" data-loads="dashboard" data-skeleton>
             {% for row in "123" %}
             <div class="p-3 rounded-default action-skeleton{% if not forloop.last %} mb-3{% endif %}" aria-hidden="true">
               <span class="skeleton-inline" style="width:100%"></span>

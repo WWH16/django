@@ -5,6 +5,10 @@
   let currentData = null;
 
   let currentFilters = { year: '', semester: '' };
+  let latestLoad = 0;
+  const skeletons = new Map();
+  const BUSY_DELAY_MS = 150;
+  const COUNTS_ERROR = 'Could not load the counts. Reload the page to try again.';
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');
@@ -257,36 +261,76 @@ function filterParams() {
   return new URLSearchParams(Object.entries(currentFilters).filter(([, value]) => value));
 }
 
-function release(source) {
-  document.querySelectorAll(`[data-loads="${source}"]`).forEach(region => region.removeAttribute('aria-busy'));
+function setBusy(source, busy) {
+  document.querySelectorAll(`[data-loads="${source}"]`).forEach(region => {
+    if (!busy) {
+      region.removeAttribute('aria-busy');
+    } else if (!region.hasAttribute('aria-busy')) {
+      region.setAttribute('aria-busy', 'true');
+      if (skeletons.has(region)) region.innerHTML = skeletons.get(region);
+    }
+  });
 }
 
-async function load(source, url, render, showError) {
+async function load(source, url, render, showError, loadId) {
+  const busyTimer = setTimeout(() => {
+    if (loadId === latestLoad) setBusy(source, true);
+  }, BUSY_DELAY_MS);
   try {
     const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    render(await response.json());
+    const data = await response.json();
+    if (loadId === latestLoad) render(data);
   } catch (error) {
     console.error(`Failed to load OSAS ${source} data:`, error);
-    showError(error);
+    if (loadId === latestLoad) showError();
   } finally {
-    release(source);
+    clearTimeout(busyTimer);
+    if (loadId === latestLoad) setBusy(source, false);
   }
+}
+
+function renderDashboard(data) {
+  document.querySelectorAll('.chart-error').forEach(message => { message.textContent = ''; });
+  renderBaseline(data);
+  renderCharts(data);
+  updateTotalDescription();
+}
+
+function showDashboardError() {
+  currentData = null;
+  [osasBarChart, osasPieChart].forEach(chart => chart?.destroy());
+  osasBarChart = osasPieChart = null;
+  document.querySelectorAll('.chart-error').forEach(message => { message.textContent = COUNTS_ERROR; });
+  ['positive', 'neutral', 'negative', 'total'].forEach(name => {
+    document.getElementById(`osas-${name}-count`).textContent = '\u2014';
+  });
+  ['positive', 'neutral', 'negative'].forEach(name => {
+    document.getElementById(`osas-${name}-percent`).textContent = 'Could not load';
+    document.getElementById(`osas-pie-${name}-percent`).textContent = '\u2014';
+  });
+  document.getElementById('service-cards').innerHTML = `<p class="col text-muted">${COUNTS_ERROR}</p>`;
+  ['service-priority-list', 'dynamic-action-items'].forEach(id => {
+    document.getElementById(id).innerHTML = `<p class="text-muted">${COUNTS_ERROR}</p>`;
+  });
+  updateTotalDescription();
+}
+
+function showRecentError() {
+  document.getElementById('recent-feedback-list').innerHTML =
+    '<li class="list-group-item text-muted">Could not load recent feedback. Reload the page to try again.</li>';
 }
 
 function applyCurrentFilters() {
   const form = new FormData(document.getElementById('filter-form'));
   currentFilters = { year: form.get('year'), semester: form.get('semester') };
   const params = filterParams();
+  const loadId = ++latestLoad;
 
-  load('dashboard', `/api/osas-sentiment-dashboard/?${params}`, data => {
-    renderBaseline(data);
-    renderCharts(data);
-    updateTotalDescription();
-  }, error => alert('Failed to load OSAS data: ' + error.message));
+  load('dashboard', `/api/osas-sentiment-dashboard/?${params}`, renderDashboard, showDashboardError, loadId);
 
   params.set('limit', '5');
-  load('recent', `/api/recent-osas-feedback/?${params}`, renderRecentFeedback, () => renderRecentFeedback([]));
+  load('recent', `/api/recent-osas-feedback/?${params}`, renderRecentFeedback, showRecentError, loadId);
 }
 
   function escapeHtml(value) {
@@ -513,7 +557,7 @@ function applyCurrentFilters() {
     });
     const container = document.getElementById('service-cards');
     container.replaceChildren(...cards);
-    if (!cards.length) container.innerHTML = '<p class="text-muted">No feedback for these filters.</p>';
+    if (!cards.length) container.innerHTML = '<p class="col text-muted">No feedback for these filters.</p>';
   }
 
   function watchWordcloud() {
@@ -562,6 +606,7 @@ function applyCurrentFilters() {
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-skeleton]').forEach(region => skeletons.set(region, region.innerHTML));
     watchWordcloud();
     observeThemeChanges();
     initializeEventHandlers();
