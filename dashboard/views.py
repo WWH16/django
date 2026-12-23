@@ -5,7 +5,6 @@ from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
-from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -16,19 +15,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
-from system.models import Semester, Student, StudentActivityLog, StudentFeedback, log_activity
+from system.models import Semester, Student, StudentActivityLog, StudentFeedback, log_activity, within_limit
 from warehouse.models import WORDCLOUD_PATH, FactFeedback
 
 from .forms import FeedbackForm, ProfileForm
 
 
 FEEDBACK_PER_HOUR = 20
-
-
-def within_feedback_limit(user):
-    key = f"feedback-count:{user.pk}"
-    cache.add(key, 0, 60 * 60)
-    return cache.incr(key) <= FEEDBACK_PER_HOUR
 
 
 def student_required(view):
@@ -61,7 +54,7 @@ def give_feedback(request):
 
     if form.errors:
         messages.error(request, "Please choose a service and write feedback of up to 2,000 characters.")
-    elif form.is_bound and not within_feedback_limit(request.user):
+    elif form.is_bound and not within_limit(f"feedback-count:{request.user.pk}", FEEDBACK_PER_HOUR):
         messages.error(request, "You have sent a lot of feedback. Please try again in an hour.")
     elif form.is_bound:
         anonymous = form.cleaned_data["anonymous"]

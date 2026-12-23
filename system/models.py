@@ -1,5 +1,8 @@
+import time
+
 from django.contrib.auth.models import User
 from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.dispatch import receiver
@@ -79,6 +82,13 @@ def validate_unused_email(email, username):
         or Student.objects.filter(email__iexact=email).exclude(studentID=username).exists()
     ):
         raise ValidationError("This email is already used by another account.")
+
+
+def within_limit(key, limit, seconds=60 * 60):
+    now = time.time()
+    count, ends = cache.get(key, (0, now + seconds))
+    cache.set(key, (count + 1, ends), ends - now)
+    return count < limit
 
 
 def log_activity(user, activity_type):

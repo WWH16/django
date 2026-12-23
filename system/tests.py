@@ -17,7 +17,7 @@ from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
 from system.models import (
-    Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
+    Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester, within_limit,
 )
 from system.resources import StudentFeedbackResource, StudentResource
 from warehouse.models import DimSentiment, DimService, FactFeedback
@@ -287,6 +287,21 @@ class FeedbackLimitTests(TestCase):
         self.assertContains(response, "Keep &lt;this&gt; text</textarea>")
         self.assertContains(response, 'id="id_anonymous" checked')
         self.assertContains(response, f'value="{self.form["service"]}" selected')
+
+
+class HourlyLimitTests(TestCase):
+    def expiry(self):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT expires FROM django_cache")
+            return cursor.fetchone()[0]
+
+    def test_later_hits_do_not_move_the_end_of_the_hour(self):
+        self.assertTrue(within_limit("hits", 2))
+        first = self.expiry()
+        self.assertTrue(within_limit("hits", 2))
+        self.assertFalse(within_limit("hits", 2))
+        self.assertAlmostEqual(self.expiry(), first, delta=timedelta(seconds=1))
+        self.assertGreater(first, timezone.now() + timedelta(minutes=59))
 
 
 class SignupTests(TestCase):
