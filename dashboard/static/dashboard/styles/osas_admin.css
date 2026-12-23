@@ -438,6 +438,10 @@
   fill: var(--skeleton-color);
 }
 
+.action-skeleton {
+  border-left: 8px solid var(--skeleton-color);
+}
+
 .action-items {
   display: flex;
   flex-direction: column;

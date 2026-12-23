@@ -313,7 +313,21 @@
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <ul class="list-group list-group-flush text-font-important-light dark:text-font-important-dark"
-            id="recent-feedback-list">
+            id="recent-feedback-list" aria-busy="true" data-loads="recent">
+            {% for row in "12345" %}
+            <li class="list-group-item" aria-hidden="true">
+              <div class="row align-items-center">
+                <div class="col me-2">
+                  <h6 class="mb-0"><span class="skeleton-inline" style="width:9rem"></span></h6>
+                  <span class="text-xs"><span class="skeleton-inline" style="width:6.5rem"></span></span>
+                  <p class="text-xs text-muted mb-0">
+                    <span class="skeleton-inline" style="width:100%"></span>
+                    <span class="skeleton-inline" style="width:40%"></span>
+                  </p>
+                </div>
+              </div>
+            </li>
+            {% endfor %}
           </ul>
         </div>
       </div>
@@ -325,7 +339,12 @@
             Service Improvement Priority
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div class="flex flex-col gap-4" id="service-priority-list">
+          <div class="flex flex-col gap-4" id="service-priority-list" aria-busy="true" data-loads="dashboard">
+            {% for name in service_names %}
+            <h4 class="small fw-bold" aria-hidden="true"><span class="skeleton-inline" style="width:9rem"></span><span
+                class="float-end"><span class="skeleton-inline" style="width:3.5rem"></span></span></h4>
+            <div class="skeleton mb-4" aria-hidden="true" style="height:8px"></div>
+            {% endfor %}
           </div>
         </div>
 
@@ -335,7 +354,14 @@
             Action Items & Recommendations
           </h2>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div id="dynamic-action-items" class="mt-3">
+          <div id="dynamic-action-items" class="mt-3" aria-busy="true" data-loads="dashboard">
+            {% for row in "123" %}
+            <div class="p-3 rounded-default action-skeleton{% if not forloop.last %} mb-3{% endif %}" aria-hidden="true">
+              <span class="skeleton-inline" style="width:100%"></span>
+              <span class="skeleton-inline" style="width:100%"></span>
+              <span class="skeleton-inline" style="width:60%"></span>
+            </div>
+            {% endfor %}
           </div>
         </div>
       </div>
