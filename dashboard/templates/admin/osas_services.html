@@ -260,7 +260,27 @@
       </div>
 
       <div class="col-lg-6 mb-4">
-        <div class="row" id="service-cards"></div>
+        <div class="row" id="service-cards" aria-busy="true" data-loads="dashboard">
+          {% for name in service_names %}
+          <div class="col-md-6 mb-4" aria-hidden="true">
+            <div
+              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
+              <p class="text-xs text-muted mb-2">
+                <span class="skeleton-inline" style="width:1.5rem"></span> Positive •
+                <span class="skeleton-inline" style="width:1.5rem"></span> Neutral •
+                <span class="skeleton-inline" style="width:1.5rem"></span> Negative
+              </p>
+              <div class="mt-2">
+                <span class="skeleton-inline" style="width:5.25rem;margin-left:0.5rem"></span>
+                <span class="skeleton-inline" style="width:5.25rem"></span>
+              </div>
+              <span
+                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">support_agent</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
         <template id="service-card">
           <div class="col-md-6 mb-4">
             <div
