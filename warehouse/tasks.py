@@ -80,14 +80,12 @@ def run_feedback_to_warehouse_task():
         return removed
 
     predictions = sentiment_pipeline().predict([fb.comments for fb in new_feedbacks])
+    labels = [SENTIMENT_LABELS.get(prediction, "Unknown") for prediction in predictions]
+    DimSentiment.objects.bulk_create([DimSentiment(label=label) for label in set(labels)], ignore_conflicts=True)
+    sentiments = DimSentiment.objects.in_bulk(set(labels), field_name="label")
     students = {s.student_id: s for s in DimStudent.objects.all()}
-    sentiments = {}
-    facts = []
-    for fb, prediction in zip(new_feedbacks, predictions):
-        label = SENTIMENT_LABELS.get(prediction, "Unknown")
-        if label not in sentiments:
-            sentiments[label] = DimSentiment.objects.get_or_create(label=label)[0]
-        facts.append(FactFeedback(
+    facts = [
+        FactFeedback(
             source_feedback_id=fb.pk,
             student=students.get(fb.student_id),
             service=services.get(fb.service_id),
@@ -95,7 +93,9 @@ def run_feedback_to_warehouse_task():
             timestamp=fb.timestamp,
             comments=fb.comments,
             comment_length=len(fb.comments),
-        ))
+        )
+        for fb, label in zip(new_feedbacks, labels)
+    ]
 
     FactFeedback.objects.bulk_create(facts, ignore_conflicts=True)
     return removed + len(facts)

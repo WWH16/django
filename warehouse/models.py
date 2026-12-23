@@ -35,6 +35,7 @@ class DimSentiment(models.Model):
 
     class Meta:
         db_table = 'warehouse"."dim_sentiment'
+        constraints = [models.UniqueConstraint(fields=["label"], name="dim_sentiment_label_unique")]
 
     def __str__(self):
         return self.label
