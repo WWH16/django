@@ -17,7 +17,7 @@ from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
 
 from system.models import (
-    Department, Program, Semester, Sentiment, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
+    Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester,
 )
 from system.resources import StudentFeedbackResource, StudentResource
 from warehouse.models import DimSentiment, DimService, FactFeedback
@@ -328,14 +328,13 @@ class AdminDeleteTests(TestCase):
         self.department = Department.objects.create(departmentName="Computing")
         self.program = Program.objects.create(programName="BSIT", department=self.department)
         self.service = Service.objects.create(serviceName="Library")
-        self.sentiment = Sentiment.objects.create(sentimentName="Positive")
         student = Student.objects.create(studentID="22-0001", studentName="Ana", program=self.program)
         StudentFeedback.objects.create(
-            student=student, service=self.service, sentiment=self.sentiment, comments="Good"
+            student=student, service=self.service, comments="Good"
         )
 
     def test_records_in_use_cannot_be_deleted(self):
-        for record in (self.department, self.program, self.service, self.sentiment):
+        for record in (self.department, self.program, self.service):
             with self.subTest(model=record._meta.model_name):
                 url = reverse(f"admin:system_{record._meta.model_name}_delete", args=[record.pk])
                 self.assertContains(self.client.post(url, {"post": "yes"}), "protected related objects")
@@ -484,11 +483,11 @@ class ImportTests(TestCase):
 
     def import_feedback(self, count=20):
         rows = [
-            (self.old.pk if number == 0 else "", "22-0000", self.service.pk, "", f"Comment {number}.", "2025-03-01 08:00:00")
+            (self.old.pk if number == 0 else "", "22-0000", self.service.pk, f"Comment {number}.", "2025-03-01 08:00:00")
             for number in range(count)
         ]
         return self.run_import(
-            StudentFeedbackResource(), ["feedbackID", "student", "service", "sentiment", "comments", "timestamp"], rows
+            StudentFeedbackResource(), ["feedbackID", "student", "service", "comments", "timestamp"], rows
         )
 
     def test_existing_rows_are_looked_up_once(self):

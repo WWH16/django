@@ -16,7 +16,7 @@ class StudentFeedbackResource(resources.ModelResource):
         model = StudentFeedback
         import_id_fields = ('feedbackID',)
         fields = (
-            'feedbackID', 'student', 'service', 'sentiment', 'comments', 'timestamp'
+            'feedbackID', 'student', 'service', 'comments', 'timestamp'
         )
         instance_loader_class = CachedInstanceLoader
         use_bulk = True

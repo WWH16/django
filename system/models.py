@@ -21,13 +21,6 @@ class Department(models.Model):
     def __str__(self):
         return self.departmentName
 
-class Sentiment(models.Model):
-    sentimentID = models.AutoField(primary_key=True)
-    sentimentName = models.CharField(max_length=100)
-
-    def __str__(self):
-        return self.sentimentName
-
 class Program(models.Model):
     programID = models.AutoField(primary_key=True)
     programName = models.CharField(max_length=100)
@@ -50,7 +43,6 @@ class StudentFeedback(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, to_field='studentID', null=True, blank=True)
     guest_id = models.CharField(max_length=50, null=True, blank=True)
     service = models.ForeignKey(Service, on_delete=models.PROTECT)
-    sentiment = models.ForeignKey(Sentiment, on_delete=models.PROTECT, null=True, blank=True)
     comments = models.TextField()
     timestamp = models.DateTimeField(default=timezone.now)
 

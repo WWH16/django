@@ -13,7 +13,7 @@ from unfold.contrib.import_export.forms import ExportForm, ImportForm
 
 
 from .models import (
-    SEMESTER_TERMS, Department, Program, Semester, Sentiment, Service, Student, StudentActivityLog,
+    SEMESTER_TERMS, Department, Program, Semester, Service, Student, StudentActivityLog,
     StudentFeedback, in_semester,
 )
 
@@ -60,11 +60,6 @@ class ServiceAdmin(ModelAdmin):
     list_display = ('serviceID', 'serviceName')
     search_fields = ('serviceName',)
 
-@admin.register(Sentiment)
-class SentimentAdmin(ModelAdmin):
-    list_display = ('sentimentID', 'sentimentName')
-    search_fields = ('sentimentName',)
-
 @admin.register(Student)
 class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentResource
@@ -93,7 +88,7 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     list_display = ('comments', 'service', 'timestamp')
     list_per_page = 25
     search_fields = ('student__studentName', 'student__studentID', 'service__serviceName')
-    list_filter = ('service', 'sentiment', SemesterFilter)
+    list_filter = ('service', SemesterFilter)
     date_hierarchy = 'timestamp'
     import_form_class = ImportForm
     export_form_class = ExportForm
