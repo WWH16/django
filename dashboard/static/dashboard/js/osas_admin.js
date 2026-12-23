@@ -3,54 +3,11 @@
 
   let osasPieChart, osasBarChart;
   let currentData = null;
-  let isBaselineLoading = false;
 
   let currentFilters = {
     year: 'all',
     semester: 'all'
   };
-
-  function buildBaselineApiUrl() {
-    return new URL('/api/osas-sentiment-dashboard/', window.location.origin).toString();
-  }
-
-  async function fetchFilteredOsasData(selectedYear = 'all', selectedSemester = 'all') {
-    try {
-      const apiUrl = '/api/service-feedback-by-semester/';
-      const queryParams = new URLSearchParams();
-
-      if (selectedYear === 'all') {
-        queryParams.append('all_time', 'true');
-      } else {
-        queryParams.append('year', selectedYear);
-        queryParams.append('all_time', 'false');
-      }
-
-      if (selectedSemester !== 'all') {
-        queryParams.append('semester', selectedSemester);
-      }
-
-      const requestUrl = apiUrl + '?' + queryParams.toString();
-
-      const response = await fetch(requestUrl, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      return await response.json();
-
-    } catch (error) {
-      console.error('OSAS Filter API Error:', error);
-      throw error;
-    }
-  }
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');
@@ -101,129 +58,6 @@
     }
 
     totalDescEl.textContent = description;
-  }
-
-  function updateOsasCards(responseData) {
-    if (!responseData) {
-      console.error('No response data received');
-      return;
-    }
-
-    let totalPositive = 0;
-    let totalNeutral = 0;
-    let totalNegative = 0;
-    let grandTotal = 0;
-
-    if (responseData.total !== undefined) {
-      totalPositive = Number(responseData.positive || 0);
-      totalNeutral = Number(responseData.neutral || 0);
-      totalNegative = Number(responseData.negative || 0);
-      grandTotal = Number(responseData.total || 0);
-    }
-    else if (Array.isArray(responseData.services)) {
-      responseData.services.forEach(serviceItem => {
-        const p = Number(serviceItem.positive || 0);
-        const n = Number(serviceItem.neutral || 0);
-        const neg = Number(serviceItem.negative || 0);
-        totalPositive += p;
-        totalNeutral += n;
-        totalNegative += neg;
-        grandTotal += (p + n + neg);
-      });
-    }
-
-    const elements = {
-      positive: document.getElementById('osas-positive-count'),
-      neutral: document.getElementById('osas-neutral-count'),
-      negative: document.getElementById('osas-negative-count'),
-      total: document.getElementById('osas-total-count')
-    };
-
-    if (elements.positive) elements.positive.textContent = totalPositive.toLocaleString();
-    if (elements.neutral) elements.neutral.textContent = totalNeutral.toLocaleString();
-    if (elements.negative) elements.negative.textContent = totalNegative.toLocaleString();
-    if (elements.total) elements.total.textContent = grandTotal.toLocaleString();
-
-    const posPercent = grandTotal > 0 ? Math.round((totalPositive / grandTotal) * 100) : 0;
-    const neuPercent = grandTotal > 0 ? Math.round((totalNeutral / grandTotal) * 100) : 0;
-    const negPercent = grandTotal > 0 ? Math.round((totalNegative / grandTotal) * 100) : 0;
-
-    const percentTextElements = [
-      { id: 'osas-positive-percent', value: `${posPercent}% of the feedbacks` },
-      { id: 'osas-neutral-percent', value: `${neuPercent}% of the feedbacks` },
-      { id: 'osas-negative-percent', value: `${negPercent}% of the feedbacks` }
-    ];
-
-    percentTextElements.forEach(item => {
-      const element = document.getElementById(item.id);
-      if (element) element.textContent = item.value;
-    });
-
-    const percentPieElements = [
-      { id: 'osas-pie-positive-percent', value: posPercent },
-      { id: 'osas-pie-neutral-percent', value: neuPercent },
-      { id: 'osas-pie-negative-percent', value: negPercent }
-    ];
-
-    percentPieElements.forEach(item => {
-      const element = document.getElementById(item.id);
-      if (element) element.textContent = item.value;
-    });
-
-    const services = responseData.services || [];
-
-    const serviceCardMapping = {
-      wifi: ['wifi', 'internet', 'wi-fi'],
-      admission: ['admission'],
-      scholarship: ['scholarship'],
-      library: ['library']
-    };
-
-    Object.keys(serviceCardMapping).forEach(cardPrefix => {
-      const serviceEl = {
-        positive: document.getElementById(`${cardPrefix}-positive`),
-        neutral: document.getElementById(`${cardPrefix}-neutral`),
-        negative: document.getElementById(`${cardPrefix}-negative`),
-        satisfaction: document.getElementById(`${cardPrefix}-satisfaction`)
-      };
-
-      if (serviceEl.positive) serviceEl.positive.textContent = '0';
-      if (serviceEl.neutral) serviceEl.neutral.textContent = '0';
-      if (serviceEl.negative) serviceEl.negative.textContent = '0';
-      if (serviceEl.satisfaction) serviceEl.satisfaction.textContent = '0% Positive Sentiments';
-    });
-
-    Object.keys(serviceCardMapping).forEach(cardPrefix => {
-      const serviceEl = {
-        positive: document.getElementById(`${cardPrefix}-positive`),
-        neutral: document.getElementById(`${cardPrefix}-neutral`),
-        negative: document.getElementById(`${cardPrefix}-negative`),
-        satisfaction: document.getElementById(`${cardPrefix}-satisfaction`)
-      };
-
-      const matchingService = services.find(service =>
-        serviceCardMapping[cardPrefix].some(keyword =>
-          (service.service || service.name || '').toLowerCase().includes(keyword)
-        )
-      );
-
-      if (matchingService) {
-        const pos = Number(matchingService.positive || 0);
-        const neu = Number(matchingService.neutral || 0);
-        const neg = Number(matchingService.negative || 0);
-        const total = pos + neu + neg;
-        const satisfactionRate = total > 0 ? Math.round((pos / total) * 100) : 0;
-
-        if (serviceEl.positive) serviceEl.positive.textContent = pos;
-        if (serviceEl.neutral) serviceEl.neutral.textContent = neu;
-        if (serviceEl.negative) serviceEl.negative.textContent = neg;
-        if (serviceEl.satisfaction) {
-          serviceEl.satisfaction.textContent = `${satisfactionRate}% Positive Sentiments`;
-        }
-      }
-    });
-
-    updateTotalDescription();
   }
 
 function renderCharts(data) {
@@ -310,7 +144,7 @@ function renderCharts(data) {
     const barCanvas = document.getElementById('osasBarChart');
     if (barCanvas && barCanvas.getContext && window.Chart && data.services) {
       const ctx = barCanvas.getContext('2d');
-      const serviceLabels = data.services.map(s => s.service || s.name);
+      const serviceLabels = data.services.map(s => s.name);
       const positiveData = data.services.map(s => Number(s.positive || 0));
       const neutralData = data.services.map(s => Number(s.neutral || 0));
       const negativeData = data.services.map(s => Number(s.negative || 0));
@@ -457,67 +291,30 @@ function renderCharts(data) {
     hideDrawer();
   }
 
+function filterParams() {
+  const params = new URLSearchParams();
+  if (currentFilters.year !== 'all') params.set('year', currentFilters.year);
+  if (currentFilters.semester !== 'all') params.set('semester', currentFilters.semester);
+  return params;
+}
+
 async function applyCurrentFilters() {
   try {
     const yearFilter = document.getElementById('year-filter');
     const semesterFilter = document.getElementById('semester-filter');
 
-    const activeYear = yearFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
-    const activeSemester = semesterFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
+    currentFilters.year = yearFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
+    currentFilters.semester = semesterFilter?.querySelector('.filter-option.active')?.getAttribute('data-value') || 'all';
 
-    currentFilters.year = activeYear;
-    currentFilters.semester = activeSemester;
+    const response = await fetch(`/api/osas-sentiment-dashboard/?${filterParams()}`, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
 
-    let data;
-
-    if (activeYear === 'all' && activeSemester === 'all') {
-      const response = await fetch(buildBaselineApiUrl(), {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      data = await response.json();
-    } else {
-      data = await fetchFilteredOsasData(activeYear, activeSemester);
-    }
-
-    updateOsasCards(data);
+    renderBaseline(data);
     renderCharts(data);
-    renderActionItems(data);
-
-    const priorityContainer = document.getElementById('service-priority-list');
-    if (priorityContainer && data.services && data.services.length > 0) {
-      const sorted = [...data.services]
-        .map(svc => {
-          const pos = Number(svc.positive || 0);
-          const neu = Number(svc.neutral || 0);
-          const neg = Number(svc.negative || 0);
-          const total = pos + neu + neg;
-          const pctNeg = total > 0 ? Math.round((neg / total) * 100) : 0;
-          return { ...svc, calculatedPctNeg: pctNeg };
-        })
-        .sort((a, b) => b.calculatedPctNeg - a.calculatedPctNeg);
-
-      priorityContainer.innerHTML = '';
-      sorted.forEach(svc => {
-        const pctNeg = svc.calculatedPctNeg;
-        const barClass = pctNeg >= 20 ? 'bg-danger'
-          : pctNeg >= 10 ? 'bg-warning'
-            : pctNeg >= 5 ? 'bg-primary'
-              : 'bg-success';
-        const priority = pctNeg >= 20 ? 'Urgent'
-          : pctNeg >= 10 ? 'Medium'
-            : pctNeg >= 5 ? 'Low'
-              : 'Excellent';
-
-        priorityContainer.insertAdjacentHTML('beforeend', `
-          <h4 class="small fw-bold">${escapeHtml(svc.name || svc.service)}<span class="float-end">${priority}</span></h4>
-          <div class="progress mb-4"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
-        `);
-      });
-    } else if (priorityContainer) {
-      priorityContainer.innerHTML = '<p class="text-muted">No data available for selected filters.</p>';
-    }
-
+    updateTotalDescription();
     await fetchRecentFeedback();
 
   } catch (error) {
@@ -568,21 +365,10 @@ async function applyCurrentFilters() {
 
 async function fetchRecentFeedback() {
   try {
-    const url = new URL('/api/recent-osas-feedback/', window.location.origin);
-    url.searchParams.set('limit', '5');
-    
-    if (currentFilters.year && currentFilters.year !== 'all') {
-      url.searchParams.set('year', currentFilters.year);
-      url.searchParams.set('all_time', 'false');
-    } else {
-      url.searchParams.set('all_time', 'true');
-    }
-    
-    if (currentFilters.semester && currentFilters.semester !== 'all') {
-      url.searchParams.set('semester', currentFilters.semester);
-    }
+    const params = filterParams();
+    params.set('limit', '5');
 
-    const response = await fetch(url.toString(), {
+    const response = await fetch(`/api/recent-osas-feedback/?${params}`, {
       headers: { 'Accept': 'application/json' }
     });
     
@@ -611,7 +397,7 @@ async function fetchRecentFeedback() {
       const n = Number(s.negative || 0);
       const t = p + u + n;
       return {
-        name: s.service || s.name || 'Unknown',
+        name: s.name,
         pos: p,
         neu: u,
         neg: n,
@@ -716,31 +502,6 @@ async function fetchRecentFeedback() {
     return recommendations.sort((a, b) => a.priority - b.priority);
   }
 
-  async function fetchBaselineThenRender() {
-    if (isBaselineLoading) return;
-    isBaselineLoading = true;
-
-    try {
-      const url = buildBaselineApiUrl();
-
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json' }
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const data = await response.json();
-      renderBaseline(data);
-      renderCharts(data);
-
-    } catch (err) {
-      console.error('Failed to load baseline dashboard:', err);
-      alert('Sorry—failed to load the dashboard. Please refresh the page.');
-    } finally {
-      isBaselineLoading = false;
-    }
-  }
-
   function renderBaseline(data) {
     if (!data) return;
 
@@ -748,7 +509,6 @@ async function fetchRecentFeedback() {
     const pos = Number(data.positive || 0);
     const neu = Number(data.neutral || 0);
     const neg = Number(data.negative || 0);
-    const pct = (n, d) => d ? Math.round((n / d) * 100) : 0;
 
     const el = id => document.getElementById(id);
 
@@ -757,9 +517,9 @@ async function fetchRecentFeedback() {
     const dc = el('osas-negative-count'); if (dc) dc.textContent = neg.toLocaleString();
     const tc = el('osas-total-count'); if (tc) tc.textContent = total.toLocaleString();
 
-    const posPercent = Math.round((pos / total) * 100);
-    const neuPercent = Math.round((neu / total) * 100);
-    const negPercent = Math.round((neg / total) * 100);
+    const posPercent = data.positive_percent;
+    const neuPercent = data.neutral_percent;
+    const negPercent = data.negative_percent;
 
     const percentElements = [
       { id: 'osas-positive-percent', value: `${posPercent}% of the feedbacks` },
@@ -992,8 +752,7 @@ async function fetchRecentFeedback() {
   document.addEventListener('DOMContentLoaded', function () {
     observeThemeChanges();
     initializeEventHandlers();
-    fetchBaselineThenRender();
-    fetchRecentFeedback();
+    applyCurrentFilters();
   });
 
 })();

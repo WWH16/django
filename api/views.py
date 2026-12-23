@@ -5,7 +5,7 @@ from django.http import JsonResponse
 from django.utils.text import Truncator
 from django.views.decorators.http import require_GET
 
-from system.models import SEMESTER_TERMS, Semester, in_semester
+from system.models import Semester, in_semester
 from warehouse.models import FactFeedback
 
 SENTIMENT_COUNTS = {
@@ -82,53 +82,3 @@ def recent_osas_feedback(request):
         }
         for f in facts[:form.cleaned_data["limit"] or 5]
     ], safe=False)
-
-
-@staff_member_required
-@require_GET
-def service_feedback_by_semester(request):
-    year = request.GET.get("year")
-    all_time = request.GET.get("all_time", "false").lower() == "true"
-    semester = request.GET.get("semester")
-
-    feedbacks = FactFeedback.objects.all()
-
-    if not all_time:
-        if not year:
-            return JsonResponse({"error": "Missing required parameter: year"}, status=400)
-        try:
-            year = int(year)
-        except ValueError:
-            return JsonResponse({"error": "Invalid year format"}, status=400)
-        feedbacks = feedbacks.filter(timestamp__year=year)
-
-    if semester in SEMESTER_TERMS:
-        feedbacks = in_semester(feedbacks, semester)
-    elif semester is not None:
-        return JsonResponse({"error": "Invalid semester. Use ?semester=1|2."}, status=400)
-
-    grouped = (
-        feedbacks.values("service__service_name")
-        .annotate(total=Count("pk"), **SENTIMENT_COUNTS)
-        .order_by("service__service_name")
-    )
-
-    results = [
-        {
-            "service": r["service__service_name"] or "Unknown Service",
-            "positive": r["positive"],
-            "neutral": r["neutral"],
-            "negative": r["negative"],
-            "total": r["total"],
-            "positive_percent": _pct(r["positive"], r["total"]),
-            "neutral_percent": _pct(r["neutral"], r["total"]),
-            "negative_percent": _pct(r["negative"], r["total"]),
-        }
-        for r in grouped
-    ]
-
-    return JsonResponse({
-        "year": year if not all_time else "all",
-        "semester": semester,
-        "services": results
-    })
