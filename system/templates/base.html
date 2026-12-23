@@ -59,12 +59,12 @@
       </div>
       <div class="flex items-center gap-4">
         <a href="{% url 'register' %}" class="bg-primary text-white text-sm font-bold px-6 py-2.5 rounded-lg shadow-lg shadow-primary/20 hover:scale-105 transition-transform">Get Started</a>
-        <button type="button" class="md:hidden p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10" id="mobile-menu-btn" aria-label="Menu">
+        <button type="button" class="md:hidden p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10" popovertarget="mobile-menu" aria-label="Menu">
           <span class="material-symbols-outlined">menu</span>
         </button>
       </div>
     </div>
-    <div class="hidden md:hidden border-t border-primary/10 py-3 px-6" id="mobile-menu">
+    <div popover id="mobile-menu" class="md:hidden fixed inset-x-0 top-20 bottom-auto m-0 w-full border-t border-primary/10 py-3 px-6 shadow-lg bg-background-light dark:bg-background-dark text-[#0e1b13] dark:text-white">
       <nav class="flex flex-col gap-2">
         <a class="py-2 font-medium hover:text-primary" href="{% url 'site' %}">Home</a>
         <a class="py-2 font-medium hover:text-primary" href="#features">Features</a>
@@ -156,19 +156,8 @@
           }
         }
       }
-      if (scrollTop) {
-        scrollTop.addEventListener('click', function(e) {
-          e.preventDefault();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-      }
       window.addEventListener('scroll', toggleScrollTop);
       toggleScrollTop();
-      var mobileBtn = document.getElementById('mobile-menu-btn');
-      var mobileMenu = document.getElementById('mobile-menu');
-      if (mobileBtn && mobileMenu) {
-        mobileBtn.addEventListener('click', function() { mobileMenu.classList.toggle('hidden'); });
-      }
     });
   </script>
   {% block extra_scripts %}{% endblock %}
