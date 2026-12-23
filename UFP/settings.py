@@ -190,6 +190,9 @@ UNFOLD = {
     "EXTRA_CSS": [
         "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
     ],
+    "STYLES": [
+        lambda request: static("system/css/skeleton.css"),
+    ],
     "SCRIPTS": [
         lambda request: static("system/js/admin-prefetch.js"),
     ],

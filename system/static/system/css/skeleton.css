@@ -1,0 +1,42 @@
+:root {
+  --skeleton-color: var(--color-base-200);
+}
+
+.dark {
+  --skeleton-color: var(--color-base-800);
+}
+
+.skeleton,
+.skeleton-inline {
+  display: none;
+  height: 0.75rem;
+  border-radius: var(--border-radius, 6px);
+  background-color: var(--skeleton-color);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+[aria-busy="true"] .skeleton {
+  display: block;
+}
+
+[aria-busy="true"] .skeleton-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+[aria-busy="true"] .loaded-only {
+  display: none !important;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .skeleton-inline {
+    animation: none;
+  }
+}
