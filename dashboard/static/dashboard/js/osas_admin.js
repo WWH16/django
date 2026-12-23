@@ -257,26 +257,36 @@ function filterParams() {
   return new URLSearchParams(Object.entries(currentFilters).filter(([, value]) => value));
 }
 
-async function applyCurrentFilters() {
+function release(source) {
+  document.querySelectorAll(`[data-loads="${source}"]`).forEach(region => region.removeAttribute('aria-busy'));
+}
+
+async function load(source, url, render, showError) {
   try {
-    const form = new FormData(document.getElementById('filter-form'));
-    currentFilters = { year: form.get('year'), semester: form.get('semester') };
-
-    const response = await fetch(`/api/osas-sentiment-dashboard/?${filterParams()}`, {
-      headers: { 'Accept': 'application/json' }
-    });
+    const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
+    render(await response.json());
+  } catch (error) {
+    console.error(`Failed to load OSAS ${source} data:`, error);
+    showError(error);
+  } finally {
+    release(source);
+  }
+}
 
+function applyCurrentFilters() {
+  const form = new FormData(document.getElementById('filter-form'));
+  currentFilters = { year: form.get('year'), semester: form.get('semester') };
+  const params = filterParams();
+
+  load('dashboard', `/api/osas-sentiment-dashboard/?${params}`, data => {
     renderBaseline(data);
     renderCharts(data);
     updateTotalDescription();
-    await fetchRecentFeedback();
+  }, error => alert('Failed to load OSAS data: ' + error.message));
 
-  } catch (error) {
-    console.error('Failed to apply OSAS filters:', error);
-    alert('Failed to load OSAS data: ' + error.message);
-  }
+  params.set('limit', '5');
+  load('recent', `/api/recent-osas-feedback/?${params}`, renderRecentFeedback, () => renderRecentFeedback([]));
 }
 
   function escapeHtml(value) {
@@ -311,24 +321,6 @@ async function applyCurrentFilters() {
         </div>
       </li>`).join('');
   }
-
-async function fetchRecentFeedback() {
-  try {
-    const params = filterParams();
-    params.set('limit', '5');
-
-    const response = await fetch(`/api/recent-osas-feedback/?${params}`, {
-      headers: { 'Accept': 'application/json' }
-    });
-    
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    renderRecentFeedback(data);
-  } catch (err) {
-    console.error('Failed to load recent feedback:', err);
-    renderRecentFeedback([]);
-  }
-}
 
   function renderActionItems(data) {
     const target = document.getElementById('dynamic-action-items');

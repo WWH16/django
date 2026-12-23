@@ -73,7 +73,7 @@
       </form>
     </dialog>
 
-    <div class="row">
+    <div class="row" aria-busy="true" data-loads="dashboard">
       <div class="col-md-6 col-xl-3 mb-4">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
@@ -87,10 +87,12 @@
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
             <div class="font-bold text-success text-xl mb-0" style="color: #4bc0c0;">
-              <span id="osas-positive-count">0</span>
+              <span id="osas-positive-count" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
             <div class="text-xs text-muted">
-              <span id="osas-positive-percent">0</span>
+              <span id="osas-positive-percent" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
             </div>
           </div>
         </div>
@@ -109,10 +111,12 @@
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
             <div class="font-bold text-warning text-xl mb-0" style="color: #ffcd56;">
-              <span id="osas-neutral-count">0</span>
+              <span id="osas-neutral-count" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
             <div class="text-xs text-muted">
-              <span id="osas-neutral-percent">0</span>
+              <span id="osas-neutral-percent" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
             </div>
           </div>
         </div>
@@ -131,10 +135,12 @@
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
             <div class="font-bold text-danger text-xl mb-0" style="color: #ff6384;">
-              <span id="osas-negative-count">0</span>
+              <span id="osas-negative-count" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
             <div class="text-xs text-muted">
-              <span id="osas-negative-percent">0</span>
+              <span id="osas-negative-percent" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
             </div>
           </div>
         </div>
@@ -154,7 +160,8 @@
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
             <div class="font-bold text-primary text-xl mb-0" style="color: #78b4ff;">
-              <span id="osas-total-count">0</span>
+              <span id="osas-total-count" class="loaded-only"></span>
+              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
             <div class="text-xs text-muted" id="osas-total-description">All Time</div>
           </div>

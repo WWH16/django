@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
 
 from system.models import Semester, Student, StudentActivityLog, StudentFeedback, log_activity, within_limit
-from warehouse.models import WORDCLOUD_PATH, FactFeedback
+from warehouse.models import WORDCLOUD_PATH, DimService, FactFeedback
 
 from .forms import FeedbackForm, ProfileForm
 
@@ -99,6 +99,7 @@ def admin_osas_services(request):
         task_name__icontains='Process_all_Data',
         status='SUCCESS'
     ).order_by('-date_done').first()
+    service_names = DimService.objects.order_by("service_name").values_list("service_name", flat=True).distinct()
 
     context = {
         **admin.site.each_context(request),
@@ -107,6 +108,7 @@ def admin_osas_services(request):
         "feedback_years": FactFeedback.objects.datetimes("timestamp", "year", order="DESC"),
         "semesters": Semester.objects.all(),
         "last_processed": localtime(last_task.date_done) if last_task else None,
+        "service_names": [name or "Unknown" for name in service_names],
     }
 
     return TemplateResponse(request, 'admin/osas_services.html', context)
