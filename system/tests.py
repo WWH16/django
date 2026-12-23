@@ -416,3 +416,35 @@ class FeedbackSearchTests(TestCase):
             with self.subTest(text=text):
                 response = self.client.get(reverse("admin:system_studentfeedback_changelist"), {"q": text})
                 self.assertCountEqual([row.comments for row in response.context["cl"].result_list], comments)
+
+
+class FeedbackNameTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        self.service = Service.objects.create(serviceName="Library")
+
+    def add_feedback(self, count):
+        for _ in range(count):
+            student = Student.objects.create(studentID=f"22-{Student.objects.count():04d}", studentName="Ana")
+            StudentFeedback.objects.create(student=student, service=self.service, comments="Quiet and helpful.")
+
+    def delete_page_queries(self):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(reverse("admin:system_service_delete", args=[self.service.pk]))
+        self.assertEqual(response.status_code, 200)
+        return len(queries)
+
+    def test_service_delete_page_does_not_query_each_feedback(self):
+        self.add_feedback(2)
+        self.delete_page_queries()
+        few = self.delete_page_queries()
+        self.add_feedback(10)
+        self.assertEqual(self.delete_page_queries(), few)
+
+    def test_name_shows_who_wrote_it_and_how_it_starts(self):
+        self.add_feedback(1)
+        StudentFeedback.objects.create(service=self.service, comments="x" * 50)
+        StudentFeedback.objects.create(service=self.service, guest_id="guest_ab", comments="Fine.")
+        with self.assertNumQueries(1):
+            names = [str(feedback) for feedback in StudentFeedback.objects.order_by("pk")]
+        self.assertEqual(names, ["22-0000: Quiet and helpful.", "Anonymous: " + "x" * 39 + "\u2026", "guest_ab: Fine."])

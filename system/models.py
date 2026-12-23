@@ -5,6 +5,7 @@ from django.db import models
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.dates import MONTHS
+from django.utils.text import Truncator
 
 class Service(models.Model):
     serviceID = models.AutoField(primary_key=True)
@@ -54,10 +55,8 @@ class StudentFeedback(models.Model):
     timestamp = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
-        student_name = self.student.studentName if self.student else "No Student"
-        service_name = self.service.serviceName if self.service else "No Service"
-        sentiment_name = self.sentiment.sentimentName if self.sentiment else "No Sentiment"
-        return f"{student_name} - {service_name} - {sentiment_name}"
+        who = self.student_id or self.guest_id or "Anonymous"
+        return f"{who}: {Truncator(self.comments).chars(40)}"
 
 class StudentActivityLog(models.Model):
     ACTIVITY_CHOICES = [
