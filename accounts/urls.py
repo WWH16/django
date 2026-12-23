@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 from django.views.generic import TemplateView
 from . import views
+from .forms import StudentPasswordResetForm
 
 urlpatterns = [
     path('login_student/', views.StudentLoginView.as_view(), name='login_student'),
@@ -10,6 +11,7 @@ urlpatterns = [
     path('select/', TemplateView.as_view(template_name='accounts/select.html'), name='select'),
 
     path('password_reset_form/', auth_views.PasswordResetView.as_view(
+        form_class=StudentPasswordResetForm,
         template_name='accounts/email/password_reset_form.html',
         email_template_name='accounts/email/password_reset_email.txt',
         html_email_template_name='accounts/email/password_reset_email.html',

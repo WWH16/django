@@ -134,16 +134,28 @@ class AdminSpeedTests(TestCase):
 
 
 class PasswordResetTests(TestCase):
+    def reset(self, email, host="testserver"):
+        with mock.patch.object(ReCaptchaField, "validate"):
+            return self.client.post(reverse("password_reset_form_view"), {"email": email}, headers={"Host": host})
+
     def test_reset_link_is_only_sent_for_a_known_host(self):
         User.objects.create_superuser("admin", "admin@example.com", "correct-horse-battery")
         for host, status, emails in (("evil.example", 400, 0), ("testserver", 302, 1)):
             with self.subTest(host=host):
-                response = self.client.post(
-                    reverse("password_reset_form_view"), {"email": "admin@example.com"}, headers={"Host": host}
-                )
-                self.assertEqual(response.status_code, status)
+                self.assertEqual(self.reset("admin@example.com", host).status_code, status)
                 self.assertEqual(len(mail.outbox), emails)
         self.assertIn("//testserver/accounts/reset/", mail.outbox[0].body)
+
+    def test_one_link_per_address_every_15_minutes(self):
+        User.objects.create_user("22-0001", "ana@example.com", "correct-horse-battery")
+        for _ in range(3):
+            self.assertRedirects(self.reset("ana@example.com"), reverse("password_reset_sent"))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_reset_needs_the_captcha(self):
+        User.objects.create_user("22-0002", "ben@example.com", "correct-horse-battery")
+        self.client.post(reverse("password_reset_form_view"), {"email": "ben@example.com"})
+        self.assertEqual(len(mail.outbox), 0)
 
 
 class ChangePasswordTests(TestCase):

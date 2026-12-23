@@ -1,7 +1,8 @@
 from itertools import groupby
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UsernameField
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm, UsernameField
+from django.core.cache import cache
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
 
@@ -26,6 +27,14 @@ class StudentLoginForm(AuthenticationForm):
         super().confirm_login_allowed(user)
         if user.is_staff:
             raise self.get_invalid_login_error()
+
+
+class StudentPasswordResetForm(PasswordResetForm):
+    captcha = ReCaptchaField(widget=ReCaptchaV3)
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, **kwargs):
+        if cache.add(f"password-reset:{to_email.lower()}", True, 15 * 60):
+            super().send_mail(subject_template_name, email_template_name, context, from_email, to_email, **kwargs)
 
 
 class RegisterForm(UserCreationForm):
