@@ -1,16 +1,12 @@
 import uuid
-from datetime import timedelta
 
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login as auth_login
-from django.contrib.auth.models import User
+from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.views import LoginView, PasswordResetConfirmView
 from django.db import transaction
 from django.shortcuts import redirect, render
-from django.utils import timezone
 
-from system.models import Student, StudentActivityLog, log_activity
+from system.models import Student, StudentActivityLog, log_activity, within_limit
 from .forms import RegisterForm, StudentLoginForm
 
 
@@ -18,12 +14,7 @@ class StudentLoginView(LoginView):
     template_name = "accounts/login_student.html"
     form_class = StudentLoginForm
     next_page = "give_feedback"
-
-    def dispatch(self, request, *args, **kwargs):
-        user = request.user
-        if user.is_authenticated and not user.is_staff and not user.username.startswith("guest_"):
-            return redirect("give_feedback")
-        return super().dispatch(request, *args, **kwargs)
+    redirect_authenticated_user = True
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -65,20 +56,11 @@ GUESTS_PER_HOUR = 500
 def guest_login(request):
     if request.method != "POST":
         return redirect("select")
-    if request.user.username.startswith("guest_"):
-        return redirect("give_feedback")
-    guests = User.objects.filter(username__startswith="guest_")
-    if guests.filter(date_joined__gte=timezone.now() - timedelta(hours=1)).count() >= GUESTS_PER_HOUR:
-        messages.error(request, "Too many guests right now. Please log in or try again later.")
-        return redirect("select")
-    expired = timezone.now() - timedelta(seconds=settings.SESSION_COOKIE_AGE)
-    guests.filter(is_staff=False, date_joined__lt=expired).exclude(
-        username__in=Student.objects.values("studentID")
-    ).delete()
-    guest_user = User.objects.create_user(
-        username=f"guest_{uuid.uuid4().hex[:8]}",
-        password=None,
-    )
-    auth_login(request, guest_user, backend="django.contrib.auth.backends.ModelBackend")
-    messages.success(request, "You are now in Guest Mode.", extra_tags="Guest Mode")
+    if request.user.is_authenticated or "guest_id" not in request.session:
+        if not within_limit("guest-count", GUESTS_PER_HOUR):
+            messages.error(request, "Too many guests right now. Please log in or try again later.")
+            return redirect("select")
+        auth_logout(request)
+        request.session["guest_id"] = f"guest_{uuid.uuid4().hex[:8]}"
+        messages.success(request, "You are now in Guest Mode.", extra_tags="Guest Mode")
     return redirect("give_feedback")

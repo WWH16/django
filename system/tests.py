@@ -188,9 +188,17 @@ class AnonymousFeedbackTests(TestCase):
         self.assertFalse(StudentActivityLog.objects.filter(activity_type=StudentActivityLog.Activity.GAVE_FEEDBACK).exists())
 
     def test_guest_feedback_keeps_the_random_guest_id(self):
-        self.client.force_login(User.objects.create_user("guest_0a1b2c3d"))
+        self.client.post(reverse("guest_login"))
         self.client.post(reverse("give_feedback"), self.form)
-        self.assertEqual(StudentFeedback.objects.get().guest_id, "guest_0a1b2c3d")
+        self.assertEqual(StudentFeedback.objects.get().guest_id, self.client.session["guest_id"])
+
+    def test_student_with_an_old_guest_id_gives_feedback_as_the_student(self):
+        student = Student.objects.create(studentID="22-0001", studentName="Ana")
+        self.client.post(reverse("guest_login"))
+        self.client.force_login(User.objects.create_user("22-0001"))
+        self.client.post(reverse("give_feedback"), self.form)
+        feedback = StudentFeedback.objects.get()
+        self.assertEqual((feedback.student, feedback.guest_id), (student, None))
 
     def test_migration_clears_student_ids_saved_earlier(self):
         for guest_id in ("22-0001", "guest_0a1b2c3d", None):
@@ -246,10 +254,25 @@ class AdminLoginLimitTests(TestCase):
 class GuestLoginTests(TestCase):
     url = reverse_lazy("guest_login")
 
-    def test_guest_is_logged_in_once(self):
-        for _ in range(2):
-            self.assertRedirects(self.client.post(self.url), reverse("give_feedback"))
-        self.assertEqual(User.objects.count(), 1)
+    def test_guest_keeps_one_id_and_gets_no_account(self):
+        self.client.post(self.url)
+        guest_id = self.client.session["guest_id"]
+        self.assertRegex(guest_id, r"^guest_[0-9a-f]{8}$")
+        self.assertRedirects(self.client.post(self.url), reverse("give_feedback"))
+        self.assertEqual(self.client.session["guest_id"], guest_id)
+        self.assertFalse(User.objects.exists())
+
+    def test_guest_cannot_open_student_pages(self):
+        self.client.post(self.url)
+        for name in ("profile", "my_feedback", "change_password"):
+            with self.subTest(page=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 302)
+        response = self.client.post(reverse("edit_profile"), {"first_name": "Ana", "email": "ana@example.com"})
+        self.assertEqual(response.status_code, 302)
+
+    def test_visitors_must_pick_guest_mode_or_log_in(self):
+        url = reverse("give_feedback")
+        self.assertRedirects(self.client.get(url), f"{reverse('login_student')}?next={url}")
 
     def test_opening_the_link_creates_no_account(self):
         self.client.force_login(User.objects.create_user("22-0001"))
@@ -258,11 +281,18 @@ class GuestLoginTests(TestCase):
         self.assertEqual(int(self.client.session["_auth_user_id"]), User.objects.get().pk)
 
     def test_new_guests_are_capped_per_hour(self):
-        User.objects.bulk_create(User(username=f"guest_{number:08x}") for number in range(500))
-        self.assertRedirects(self.client.post(self.url), reverse("select"))
-        self.assertEqual(User.objects.count(), 500)
-        User.objects.update(date_joined=timezone.now() - timedelta(minutes=61))
-        self.assertRedirects(self.client.post(self.url), reverse("give_feedback"))
+        with mock.patch("accounts.views.GUESTS_PER_HOUR", 2):
+            for _ in range(2):
+                self.assertRedirects(self.client_class().post(self.url), reverse("give_feedback"))
+            self.assertRedirects(self.client.post(self.url), reverse("select"))
+        self.assertNotIn("guest_id", self.client.session)
+
+    def test_migration_deletes_only_guest_accounts(self):
+        User.objects.create_user("guest_0a1b2c3d")
+        User.objects.create_user("guest_0a1b2c3e", password="correct-horse-battery")
+        User.objects.create_user("22-0001")
+        import_module("system.migrations.0008_delete_guest_users").delete_guest_users(apps, None)
+        self.assertCountEqual(User.objects.values_list("username", flat=True), ["guest_0a1b2c3e", "22-0001"])
 
 
 class FeedbackLimitTests(TestCase):
@@ -334,15 +364,9 @@ class SignupTests(TestCase):
         self.assertEqual((student.studentName, student.program), ("Ana Cruz", self.bscs))
         self.assertTrue(User.objects.filter(username="22-0001").exists())
 
-    def test_guest_names_and_taken_ids_are_refused(self):
+    def test_taken_ids_are_refused(self):
         User.objects.create_user("22-0001")
-        for student_id, error in (
-            ("guest_ab", "Student IDs cannot start with guest_."),
-            ("Guest_ab", "Student IDs cannot start with guest_."),
-            ("22-0001", "A user with that username already exists."),
-        ):
-            with self.subTest(student_id=student_id):
-                self.assertContains(self.sign_up(student_id), error)
+        self.assertContains(self.sign_up("22-0001"), "A user with that username already exists.")
         self.assertEqual(User.objects.count(), 1)
 
     def test_email_is_saved_on_the_student_record(self):

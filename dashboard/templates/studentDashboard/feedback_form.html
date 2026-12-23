@@ -259,7 +259,7 @@
         </a>
         <span style="width:1px; height:30px; background:linear-gradient(to bottom, #d4f3e3 60%, #006600 100%); opacity:0.7; border-radius:2px; display:inline-block;"></span>
         <span class="small d-flex align-items-center">
-          <span class="fw-semibold text-light ms-1">{{ user.first_name|default:user.username|title }}</span>
+          <span class="fw-semibold text-light ms-1">{{ user.first_name|default:user.username|default:"Guest"|title }}</span>
         </span>
       </div>
     </div>
@@ -268,7 +268,7 @@
   <div class="dashboard-flex mt-4 mt-md-5" style="margin-top:56px;">
     <nav id="studentSidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Student menu">
       <ul class="sidebar-nav flex-column mb-3">
-        {% if user.is_authenticated and user.username|slice:":6" != "guest_" %}
+        {% if user.is_authenticated %}
         <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}" data-title="Profile">
             <i class="material-symbols-outlined">person</i>

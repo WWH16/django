@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import PasswordChangeView
+from django.contrib.auth.views import PasswordChangeView, redirect_to_login
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -46,21 +46,23 @@ def profile(request):
     })
 
 
-@student_required
+@never_cache
 def give_feedback(request):
-    is_guest = request.user.username.startswith("guest_")
-    student = None if is_guest else Student.objects.filter(studentID=request.user.username).first()
+    guest_id = None if request.user.is_authenticated else request.session.get("guest_id")
+    if not (request.user.is_authenticated or guest_id):
+        return redirect_to_login(request.get_full_path(), "login_student")
+    student = None if guest_id else Student.objects.filter(studentID=request.user.username).first()
     form = FeedbackForm(request.POST or None)
 
     if form.errors:
         messages.error(request, "Please choose a service and write feedback of up to 2,000 characters.")
-    elif form.is_bound and not within_limit(f"feedback-count:{request.user.pk}", FEEDBACK_PER_HOUR):
+    elif form.is_bound and not within_limit(f"feedback-count:{request.user.pk or guest_id}", FEEDBACK_PER_HOUR):
         messages.error(request, "You have sent a lot of feedback. Please try again in an hour.")
     elif form.is_bound:
         anonymous = form.cleaned_data["anonymous"]
         feedback = form.save(commit=False)
         feedback.student = None if anonymous else student
-        feedback.guest_id = request.user.username if is_guest else None
+        feedback.guest_id = guest_id
         feedback.save()
         if feedback.student:
             StudentActivityLog.objects.create(student=student, activity_type=StudentActivityLog.Activity.GAVE_FEEDBACK)
