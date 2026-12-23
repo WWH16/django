@@ -211,4 +211,4 @@ admin.site.unregister(TaskResult)
 
 @admin.register(TaskResult)
 class TaskResultAdmin(DefaultTaskResultAdmin, ModelAdmin):
-    list_filter = ('status', 'date_done', 'task_name', 'result')
+    pass
