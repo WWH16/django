@@ -226,8 +226,7 @@
 
 .chart-area {
   position: relative;
-  width: 100%;
-  height: clamp(320px, 48vh, 72vh);
+  flex: 1 0 max(320px, 40vh);
 }
 
 .chart-area>canvas {
@@ -290,14 +289,6 @@
   background: rgba(var(--series), 0.28);
 }
 
-.pie-skeleton-legend i {
-  width: 17px;
-  height: 17px;
-  margin: -2.5px;
-  border-radius: 50%;
-  background: rgba(var(--series), 0.75);
-}
-
 .bar-skeleton {
   display: flex;
   flex: 1;
@@ -348,6 +339,12 @@
 
 .pie-skeleton circle {
   fill: var(--skeleton-color);
+}
+
+#dynamic-action-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 12px;
 }
 
 .action-skeleton {

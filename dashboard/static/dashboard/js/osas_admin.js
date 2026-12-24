@@ -119,15 +119,7 @@ function renderCharts(data) {
               display: false
             },
             legend: {
-              position: 'bottom',
-              labels: {
-                color: CHART_COLORS.legendColor,
-                font: { weight: '600', size: 12 },
-                usePointStyle: true,
-                pointStyle: 'circle',
-                boxWidth: 12,
-                padding: 20
-              }
+              display: false
             },
             tooltip: {
               titleColor: CHART_COLORS.tooltipTextColor,
@@ -403,16 +395,13 @@ function applyCurrentFilters() {
       return;
     }
 
-    target.innerHTML = recommendations.map((rec, index) => {
-      const isLast = index === recommendations.length - 1;
-      const marginClass = isLast ? '' : ' mb-3';
-      return createRecommendationCard(rec.type, rec.label, rec.message, rec.color, marginClass);
-    }).join('');
+    target.innerHTML = recommendations.map(rec =>
+      createRecommendationCard(rec.type, rec.label, rec.message, rec.color)).join('');
   }
 
-  function createRecommendationCard(type, label, message, color, extraClass = '') {
+  function createRecommendationCard(type, label, message, color) {
     return `
-      <div class="p-3 rounded-default border-start${extraClass}" 
+      <div class="p-3 rounded-default border-start"
            style="border-left: 8px solid ${color}; background: color-mix(in srgb, ${color} 8%, transparent);">
         <strong style="color: ${color};">${label}:</strong>
         ${escapeHtml(message)}

@@ -171,7 +171,7 @@
     <div class="row">
       <div class="col-lg-7 col-xl-8 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
+          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
           aria-busy="true" data-loads="dashboard">
           <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
@@ -203,7 +203,7 @@
       </div>
       <div class="col-lg-5 col-xl-4 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
+          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
           aria-busy="true" data-loads="dashboard">
           <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
@@ -215,21 +215,16 @@
             <p class="chart-error loaded-only text-muted"></p>
             <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
               <svg class="skeleton pie-skeleton" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"></circle></svg>
-              <div class="chart-skeleton-legend pie-skeleton-legend">
-                <span><i style="--series: 75, 192, 192"></i>Positive</span>
-                <span><i style="--series: 255, 205, 86"></i>Neutral</span>
-                <span><i style="--series: 255, 99, 132"></i>Negative</span>
-              </div>
             </div>
           </div>
-          <div class="text-center small mt-1">
-            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+          <div class="flex flex-wrap gap-3 justify-center mt-4 text-xs">
+            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#4bc0c0"></i> Positive (<span id="osas-pie-positive-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#ffcd56"></i> Neutral (<span id="osas-pie-neutral-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#ff6384"></i> Negative (<span id="osas-pie-negative-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
           </div>
@@ -240,11 +235,11 @@
     <div class="row">
       <div class="col-lg-6 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-
-          </div>
-          <div class="wordcloud-container text-center"{% if osas_wordcloud_url %} aria-busy="true"{% endif %}>
+          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800">
+          <h2 class="font-semibold mb-3 text-[15px] text-font-important-light dark:text-font-important-dark">
+            Word Cloud
+          </h2>
+          <div class="wordcloud-container flex grow items-center justify-center text-center"{% if osas_wordcloud_url %} aria-busy="true"{% endif %}>
             {% if osas_wordcloud_url %}
             <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud" width="800" height="400"
               style="max-width:100%; height:auto; border-radius:8px;">
@@ -256,18 +251,18 @@
       </div>
 
       <div class="col-lg-6">
-        <div class="row" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
+        <div class="row h-full" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
           {% for name in service_names %}
           <div class="col-md-6 mb-6" aria-hidden="true">
             <div
-              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+              class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
               <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
-              <p class="text-xs text-muted mb-2">
+              <p class="text-xs text-muted mb-4">
                 <span class="skeleton-inline" style="width:1.5rem"></span> Positive •
                 <span class="skeleton-inline" style="width:1.5rem"></span> Neutral •
                 <span class="skeleton-inline" style="width:1.5rem"></span> Negative
               </p>
-              <div class="mt-2">
+              <div class="mt-auto">
                 <span class="skeleton-inline" style="width:5.5rem;margin-left:0.5rem"></span>
                 <span class="skeleton-inline" style="width:5.3rem"></span>
               </div>
@@ -280,14 +275,14 @@
         <template id="service-card">
           <div class="col-md-6 mb-6">
             <div
-              class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+              class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
               <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
-              <p class="text-xs text-muted mb-2">
+              <p class="text-xs text-muted mb-4">
                 <span data-field="positive"></span> Positive •
                 <span data-field="neutral"></span> Neutral •
                 <span data-field="negative"></span> Negative
               </p>
-              <div class="mt-2">
+              <div class="mt-auto">
                 <span
                   class="bg-base-100 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
                   data-field="satisfaction"></span>
@@ -303,7 +298,7 @@
     <div class="row">
       <div class="col-lg-6 mb-6">
         <div
-          class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+          class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
             Recent Feedbacks
           </h2>
@@ -330,7 +325,7 @@
 
       <div class="col-lg-6 mb-6">
         <div
-          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-6">
+          class="bg-white block border border-base-200 flex flex-col h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
             Service Improvement Priority
           </h2>
@@ -343,23 +338,23 @@
             {% endfor %}
           </div>
         </div>
+      </div>
+    </div>
 
-        <div
-          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-6">
-          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-            Action Items & Recommendations
-          </h2>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div id="dynamic-action-items" class="mt-3" aria-busy="true" data-loads="dashboard" data-skeleton>
-            {% for row in "123" %}
-            <div class="p-3 rounded-default action-skeleton{% if not forloop.last %} mb-3{% endif %}" aria-hidden="true">
-              <span class="skeleton-inline" style="width:100%"></span>
-              <span class="skeleton-inline" style="width:100%"></span>
-              <span class="skeleton-inline" style="width:60%"></span>
-            </div>
-            {% endfor %}
-          </div>
+    <div
+      class="bg-white border border-base-200 mb-6 p-6 rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+      <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
+        Action Items & Recommendations
+      </h2>
+      <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
+      <div id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
+        {% for row in "123" %}
+        <div class="p-3 rounded-default action-skeleton" aria-hidden="true">
+          <span class="skeleton-inline" style="width:100%"></span>
+          <span class="skeleton-inline" style="width:100%"></span>
+          <span class="skeleton-inline" style="width:60%"></span>
         </div>
+        {% endfor %}
       </div>
     </div>
 {% endblock %}
