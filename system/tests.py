@@ -614,3 +614,40 @@ class ImportTests(TestCase):
             sorted(StudentFeedback.objects.values_list("comments", flat=True)),
             sorted(f"Comment {number}." for number in range(20)),
         )
+
+
+class FormulaExportTests(TestCase):
+    typed = ['=HYPERLINK("http://x","open")', "+1+1", "- slow wifi", "@SUM(1)", "Good, 1+1=2"]
+
+    def setUp(self):
+        service = Service.objects.create(serviceName="Library")
+        fact = {
+            "service": DimService.objects.create(service_name="Library"),
+            "sentiment": DimSentiment.objects.create(label="Positive"),
+            "timestamp": timezone.now(),
+        }
+        for number, text in enumerate(self.typed):
+            Student.objects.create(studentID=f"+{number}", studentName=text)
+            StudentFeedback.objects.create(service=service, comments=text)
+            FactFeedback.objects.create(comments=text, **fact)
+
+    def test_no_exported_cell_starts_a_formula(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        for model in (Student, StudentFeedback, FactFeedback):
+            with self.subTest(model=model.__name__):
+                url = reverse(f"admin:{model._meta.app_label}_{model._meta.model_name}_export")
+                content = self.client.post(url, {"format": "0"}).content.decode()
+                rows = list(tablib.Dataset().load(content, format="csv"))
+                self.assertEqual(len(rows), len(self.typed))
+                self.assertEqual([cell for row in rows for cell in row if cell.startswith(("=", "+", "-", "@"))], [])
+
+    def test_exported_rows_import_back_unchanged(self):
+        for resource, model, column in (
+            (StudentResource, Student, "studentName"),
+            (StudentFeedbackResource, StudentFeedback, "comments"),
+        ):
+            with self.subTest(model=model.__name__):
+                saved = set(model.objects.values_list("pk", column))
+                result = resource().import_data(tablib.Dataset().load(resource().export().csv, format="csv"))
+                self.assertFalse(result.has_errors() or result.has_validation_errors())
+                self.assertEqual(set(model.objects.values_list("pk", column)), saved)
