@@ -1,5 +1,7 @@
+import re
 from datetime import datetime, timedelta
 from importlib import import_module
+from pathlib import Path
 from unittest import mock
 
 import tablib
@@ -7,6 +9,7 @@ from axes.models import AccessAttempt
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import connection
@@ -152,6 +155,15 @@ class AdminLookTests(TestCase):
                 self.assertNotContains(response, "None")
                 self.assertContains(response, "x" * 79 + "\u2026")
                 self.assertNotContains(response, "x" * 80)
+
+    def test_dashboard_styles_do_not_restyle_the_unfold_sidebar(self):
+        ours, unfold = (
+            Path(finders.find(path)).read_text(encoding="utf-8")
+            for path in ("dashboard/styles/osas_admin.css", "unfold/css/styles.css")
+        )
+        names = re.findall(r"^\s*\.([\w-]+)\s*[,{]", ours, re.MULTILINE)
+        self.assertIn("chart-area", names)
+        self.assertEqual([name for name in names if f".{name}{{" in unfold], [])
 
 
 class PasswordResetTests(TestCase):

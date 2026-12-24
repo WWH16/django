@@ -26,22 +26,6 @@
   box-sizing: border-box;
 }
 
-.mb-4 {
-  margin-bottom: 1.25rem;
-}
-
-.mb-0 {
-  margin-bottom: 0 !important;
-}
-
-.mt-2 {
-  margin-top: .5rem;
-}
-
-.mt-4 {
-  margin-top: 1rem;
-}
-
 .me-2 {
   margin-right: .5rem;
 }
@@ -64,10 +48,6 @@
 
 .d-sm-inline-block {
   display: inline-block;
-}
-
-.text-center {
-  text-align: center;
 }
 
 .text-end {
@@ -108,10 +88,6 @@
 
 .small {
   font-size: .875rem;
-}
-
-.text-xs {
-  font-size: .8rem;
 }
 
 .col {
@@ -227,10 +203,6 @@
 
 .bg-danger {
   background: #dc3545 !important;
-}
-
-.text-white {
-  color: #fff;
 }
 
 .text-white-50 {
