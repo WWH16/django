@@ -133,6 +133,21 @@ class AdminSpeedTests(TestCase):
                 self.assertEqual(admin.site._registry[model].list_per_page, 25)
 
 
+class AdminLookTests(TestCase):
+    def test_lists_shorten_long_comments(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        library = Service.objects.create(serviceName="Library")
+        StudentFeedback.objects.create(service=library, comments="x" * 100)
+        FactFeedback.objects.create(comments="x" * 100, timestamp=timezone.now())
+        FactFeedback.objects.create(comments=None, timestamp=timezone.now())
+        for url in ("/admin/system/studentfeedback/", "/admin/warehouse/factfeedback/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertNotContains(response, "None")
+                self.assertContains(response, "x" * 79 + "\u2026")
+                self.assertNotContains(response, "x" * 80)
+
+
 class PasswordResetTests(TestCase):
     def reset(self, email, host="testserver"):
         with mock.patch.object(ReCaptchaField, "validate"):

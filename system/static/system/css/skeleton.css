@@ -40,3 +40,10 @@
     animation: none;
   }
 }
+
+/* Unfold marks date and name cells "nowrap" but ships no rule for that class. */
+@media (min-width: 64rem) {
+  #result_list .nowrap {
+    white-space: nowrap;
+  }
+}

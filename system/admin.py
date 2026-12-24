@@ -3,7 +3,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.models import User, Group
 from django.db.models import Q
-from django.utils.text import smart_split
+from django.utils.text import Truncator, smart_split
 
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
@@ -41,6 +41,11 @@ class SemesterFilter(admin.SimpleListFilter):
         if self.value() in SEMESTER_TERMS:
             return in_semester(queryset, self.value())
         return queryset
+
+
+@admin.display(description='Comments', ordering='comments')
+def short_comments(obj):
+    return obj.comments and Truncator(obj.comments).chars(80)
 
 
 @admin.register(Semester)
@@ -86,7 +91,7 @@ class ProgramAdmin(ModelAdmin):
 @admin.register(StudentFeedback)
 class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     resource_class = StudentFeedbackResource
-    list_display = ('comments', 'service', 'timestamp')
+    list_display = (short_comments, 'service', 'timestamp')
     list_per_page = 25
     search_fields = ('student__studentName', 'student__studentID', 'service__serviceName')
     list_filter = ('service', SemesterFilter)
@@ -106,7 +111,7 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 @admin.register(FactFeedback)
 class FactFeedbackAdmin(ModelAdmin, ExportActionModelAdmin):
     resource_class = FactFeedbackResource
-    list_display = ('service', 'comments', 'sentiment', 'timestamp')
+    list_display = ('service', short_comments, 'sentiment', 'timestamp')
     list_select_related = ('service', 'sentiment')
     list_per_page = 25
     list_filter = ('service', 'sentiment', SemesterFilter)
