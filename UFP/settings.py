@@ -237,8 +237,7 @@ UNFOLD = {
         "show_all_applications": True,
         "navigation": [
             {
-                "title": "",
-                "separator": True,
+                "title": _("Overview"),
                 "items": [
                     {
                         "title": _("Dashboard"),
@@ -248,31 +247,18 @@ UNFOLD = {
                 ],
             },
             {
-                "title": _(""),
-                "separator": True,
+                "title": _("Feedback"),
                 "items": [
                     {
                         "title": _("Feedbacks"),
                         "icon": "feedback",
                         "link": reverse_lazy("admin:system_studentfeedback_changelist"),
                     },
-                ],
-            },
-            {
-                "title": _(""),
-                "separator": True,
-                "items": [
                     {
                         "title": _("Warehouse"),
                         "icon": "feedback",
                         "link": reverse_lazy("admin:warehouse_factfeedback_changelist"),
                     },
-                ],
-            },
-            {
-                "title": _(""),
-                "separator": True,
-                "items": [
                     {
                         "title": _("Semesters"),
                         "icon": "calendar_month",
@@ -281,18 +267,13 @@ UNFOLD = {
                 ],
             },
             {
-                "separator": True,
+                "title": _("Background tasks"),
                 "items": [
                     {
                         "title": _("Periodic Tasks"),
                         "icon": "schedule",
                         "link": reverse_lazy("admin:django_celery_beat_periodictask_changelist"),
                     },
-                ],
-            },
-            {
-                "separator": True,
-                "items": [
                     {
                         "title": _("Task Results"),
                         "icon": "task_alt",
