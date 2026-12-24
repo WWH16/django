@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load static unfold %}
 
 {% block title %}OSAS Dashboard | {{ block.super }}{% endblock %}
 
@@ -14,31 +14,6 @@
 {% endblock %}
 
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-      <h3 class="mb-0 text-font-important-light dark:text-font-important-dark">
-        OSAS Services Sentiment Analysis Dashboard
-      </h3>
-
-      <div class="d-flex align-items-center gap-5">
-        {% if last_processed %}
-        <div class="text-sm text-muted d-flex align-items-center gap-2">
-          <i class="fas fa-clock"></i>
-          <span>Last Update: <strong>{{ last_processed|date:"M j, Y, g:i a" }}</strong></span>
-        </div>
-        {% else %}
-        <div class="text-sm text-muted">
-          <i class="fas fa-info-circle"></i> No processing data available
-        </div>
-        {% endif %}
-
-        <button id="filter-btn"
-          class="font-medium flex group items-center gap-2 px-3 py-2 rounded-default justify-center whitespace-nowrap border border-base-200 bg-white text-font-important-light dark:border-base-700 dark:bg-transparent dark:text-font-important-dark cursor-pointer"
-          type="button">
-          <i class="fas fa-filter"></i> Filter
-        </button>
-      </div>
-    </div>
-
     <dialog id="filter-drawer" aria-label="Filter feedback">
       <form method="dialog" id="filter-form">
         <div class="offcanvas-body">
@@ -72,112 +47,78 @@
       </form>
     </dialog>
 
-    <div class="row" aria-busy="true" data-loads="dashboard">
-      <div class="col-md-6 col-xl-3 mb-6">
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Positive Feedback
-            </h2>
-            <span class="material-symbols-outlined text-success text-2xl"
-              style="color: #4bc0c0;">sentiment_satisfied</span>
-          </div>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div>
-            <div class="font-semibold text-success text-2xl mb-0" style="color: #4bc0c0;">
-              <span id="osas-positive-count" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
-            </div>
-            <div class="text-xs text-muted">
-              <span id="osas-positive-percent" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6 col-xl-3 mb-6">
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Neutral Feedback
-            </h2>
-            <span class="material-symbols-outlined text-warning text-2xl" style="color: #ffcd56;">
-              sentiment_neutral
-            </span>
-          </div>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div>
-            <div class="font-semibold text-warning text-2xl mb-0" style="color: #ffcd56;">
-              <span id="osas-neutral-count" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
-            </div>
-            <div class="text-xs text-muted">
-              <span id="osas-neutral-percent" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6 col-xl-3 mb-6">
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Negative Feedback
-            </h2>
-            <span class="material-symbols-outlined text-danger text-2xl" style="color: #ff6384;">
-              sentiment_dissatisfied
-            </span>
-          </div>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div>
-            <div class="font-semibold text-danger text-2xl mb-0" style="color: #ff6384;">
-              <span id="osas-negative-count" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
-            </div>
-            <div class="text-xs text-muted">
-              <span id="osas-negative-percent" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-            </div>
-          </div>
-        </div>
+    <div class="dash">
+      <div class="dash-toolbar">
+        <h2 class="font-semibold text-important text-lg tracking-tight">OSAS Services Sentiment Analysis Dashboard</h2>
+        <p class="flex gap-2 items-center text-subtle">
+          <span class="material-symbols-outlined md-18" aria-hidden="true">schedule</span>
+          {% if last_processed %}
+          <span>Last Update: <strong class="font-medium">{{ last_processed|date:"M j, Y, g:i a" }}</strong></span>
+          {% else %}
+          No processing data available
+          {% endif %}
+        </p>
+        {% component "unfold/components/button.html" with type="button" variant="default" icon="filter_list" extra_attrs='id="filter-btn"' %}Filter{% endcomponent %}
       </div>
 
-      <div class="col-md-6 col-xl-3 mb-6">
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Total Comments
-            </h2>
-            <span class="material-symbols-outlined text-primary text-2xl" style="color: #78b4ff;">
-              chat
-            </span>
-          </div>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div>
-            <div class="font-semibold text-primary text-2xl mb-0" style="color: #78b4ff;">
-              <span id="osas-total-count" class="loaded-only"></span>
-              <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
-            </div>
-            <div class="text-xs text-muted" id="osas-total-description">All Time</div>
-          </div>
+      <section class="dash-row dash-counts" aria-busy="true" data-loads="dashboard">
+        {% component "unfold/components/card.html" %}
+        <div class="count-tile" data-tone="total">
+          <h2 class="font-medium">Total Comments</h2>
+          <p class="count-value text-important">
+            <span id="osas-total-count" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
+          </p>
+          <span class="material-symbols-outlined count-icon" aria-hidden="true">chat</span>
+          <p class="text-subtle text-xs" id="osas-total-description">All Time</p>
         </div>
-      </div>
-    </div>
+        {% endcomponent %}
+        {% component "unfold/components/card.html" %}
+        <div class="count-tile" data-tone="positive">
+          <h2 class="font-medium">Positive Feedback</h2>
+          <p class="count-value text-important">
+            <span id="osas-positive-count" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
+          </p>
+          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_satisfied</span>
+          <p class="text-subtle text-xs">
+            <span id="osas-positive-percent" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
+          </p>
+        </div>
+        {% endcomponent %}
+        {% component "unfold/components/card.html" %}
+        <div class="count-tile" data-tone="neutral">
+          <h2 class="font-medium">Neutral Feedback</h2>
+          <p class="count-value text-important">
+            <span id="osas-neutral-count" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
+          </p>
+          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_neutral</span>
+          <p class="text-subtle text-xs">
+            <span id="osas-neutral-percent" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
+          </p>
+        </div>
+        {% endcomponent %}
+        {% component "unfold/components/card.html" %}
+        <div class="count-tile" data-tone="negative">
+          <h2 class="font-medium">Negative Feedback</h2>
+          <p class="count-value text-important">
+            <span id="osas-negative-count" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
+          </p>
+          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_dissatisfied</span>
+          <p class="text-subtle text-xs">
+            <span id="osas-negative-percent" class="loaded-only"></span>
+            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
+          </p>
+        </div>
+        {% endcomponent %}
+      </section>
 
-    <div class="row">
-      <div class="col-lg-7 col-xl-8 mb-6">
-        <div
-          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
-          aria-busy="true" data-loads="dashboard">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Sentiment Distribution by OSAS Services
-            </h2>
-          </div>
+      <section class="dash-row dash-charts" aria-busy="true" data-loads="dashboard">
+        {% component "unfold/components/card.html" with title="Sentiment Distribution by OSAS Services" %}
           <div class="chart-area">
             <canvas id="osasBarChart" style="width:100%;height:400px;"></canvas>
             <p class="chart-error loaded-only text-muted"></p>
@@ -199,17 +140,9 @@
               </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div class="col-lg-5 col-xl-4 mb-6">
-        <div
-          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
-          aria-busy="true" data-loads="dashboard">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
-              Overall Sentiment Distribution
-            </h2>
-          </div>
+        {% endcomponent %}
+
+        {% component "unfold/components/card.html" with title="Overall Sentiment Distribution" %}
           <div class="chart-area">
             <canvas id="osasPieChart" style="width:100%;height:400px;"></canvas>
             <p class="chart-error loaded-only text-muted"></p>
@@ -228,81 +161,75 @@
                 style="color:#ff6384"></i> Negative (<span id="osas-pie-negative-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
           </div>
-        </div>
-      </div>
-    </div>
+        {% endcomponent %}
+      </section>
 
-    <div class="row">
-      <div class="col-lg-6 mb-6">
-        <div
-          class="bg-white border border-base-200 flex flex-col rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800">
-          <h2 class="font-semibold mb-3 text-[15px] text-font-important-light dark:text-font-important-dark">
-            Word Cloud
-          </h2>
-          <div class="wordcloud-container flex grow items-center justify-center text-center"{% if osas_wordcloud_url %} aria-busy="true"{% endif %}>
-            {% if osas_wordcloud_url %}
-            <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud" width="800" height="400"
-              style="max-width:100%; height:auto; border-radius:8px;">
-            {% else %}
-            <p class="text-muted">No WordCloud generated yet.</p>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-lg-6">
-        <div class="row h-full" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
-          {% for name in service_names %}
-          <div class="col-md-6 mb-6" aria-hidden="true">
-            <div
-              class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
-              <p class="text-xs text-muted mb-4">
-                <span class="skeleton-inline" style="width:1.5rem"></span> Positive •
-                <span class="skeleton-inline" style="width:1.5rem"></span> Neutral •
-                <span class="skeleton-inline" style="width:1.5rem"></span> Negative
-              </p>
-              <div class="mt-auto">
-                <span class="skeleton-inline" style="width:5.5rem;margin-left:0.5rem"></span>
-                <span class="skeleton-inline" style="width:5.3rem"></span>
-              </div>
-              <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-        <template id="service-card">
-          <div class="col-md-6 mb-6">
-            <div
-              class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-              <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
-              <p class="text-xs text-muted mb-4">
-                <span data-field="positive"></span> Positive •
-                <span data-field="neutral"></span> Neutral •
-                <span data-field="negative"></span> Negative
-              </p>
-              <div class="mt-auto">
-                <span
-                  class="bg-base-100 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-                  data-field="satisfaction"></span>
-              </div>
-              <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
-            </div>
-          </div>
-        </template>
-      </div>
-    </div>
-
-    <div class="row">
-      <div class="col-lg-6 mb-6">
+      <section class="dash-row" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
+        {% for name in service_names %}
         <div
           class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-            Recent Feedbacks
-          </h2>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
+          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
+          <p class="text-xs text-muted mb-4">
+            <span class="skeleton-inline" style="width:1.5rem"></span> Positive •
+            <span class="skeleton-inline" style="width:1.5rem"></span> Neutral •
+            <span class="skeleton-inline" style="width:1.5rem"></span> Negative
+          </p>
+          <div class="mt-auto">
+            <span class="skeleton-inline" style="width:5.5rem;margin-left:0.5rem"></span>
+            <span class="skeleton-inline" style="width:5.3rem"></span>
+          </div>
+          <span
+            class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
+        </div>
+        {% endfor %}
+      </section>
+      <template id="service-card">
+        <div
+          class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
+          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
+          <p class="text-xs text-muted mb-4">
+            <span data-field="positive"></span> Positive •
+            <span data-field="neutral"></span> Neutral •
+            <span data-field="negative"></span> Negative
+          </p>
+          <div class="mt-auto">
+            <span
+              class="bg-base-100 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
+              data-field="satisfaction"></span>
+          </div>
+          <span
+            class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
+        </div>
+      </template>
+
+      <section class="dash-row dash-halves">
+        {% component "unfold/components/card.html" with title="Service Improvement Priority" %}
+          <div class="flex flex-col gap-4 grow justify-between" id="service-priority-list" aria-busy="true" data-loads="dashboard" data-skeleton>
+            {% for name in service_names %}
+            <div aria-hidden="true">
+              <h4><span class="skeleton-inline" style="width:9rem"></span><span
+                  class="skeleton-inline" style="width:3.5rem"></span></h4>
+              <div class="skeleton" style="height:8px"></div>
+            </div>
+            {% endfor %}
+          </div>
+        {% endcomponent %}
+
+        {% component "unfold/components/card.html" with title="Action Items & Recommendations" %}
+          <div id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
+            {% for row in "123" %}
+            <div class="p-3 rounded-default action-skeleton" aria-hidden="true">
+              <span class="skeleton-inline" style="width:100%"></span>
+              <span class="skeleton-inline" style="width:100%"></span>
+              <span class="skeleton-inline" style="width:60%"></span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endcomponent %}
+      </section>
+
+      <section class="dash-row dash-halves">
+        {% component "unfold/components/card.html" with title="Recent Feedbacks" %}
           <ul class="text-font-important-light dark:text-font-important-dark"
             id="recent-feedback-list" aria-busy="true" data-loads="recent" data-skeleton>
             {% for row in "12345" %}
@@ -313,43 +240,18 @@
             </li>
             {% endfor %}
           </ul>
-        </div>
-      </div>
+        {% endcomponent %}
 
-      <div class="col-lg-6 mb-6">
-        <div
-          class="bg-white block border border-base-200 flex flex-col h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-            Service Improvement Priority
-          </h2>
-          <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-          <div class="flex flex-col gap-4 grow justify-between" id="service-priority-list" aria-busy="true" data-loads="dashboard" data-skeleton>
-            {% for name in service_names %}
-            <div aria-hidden="true">
-              <h4><span class="skeleton-inline" style="width:9rem"></span><span
-                  class="skeleton-inline" style="width:3.5rem"></span></h4>
-              <div class="skeleton" style="height:8px"></div>
-            </div>
-            {% endfor %}
+        {% component "unfold/components/card.html" with title="Word Cloud" %}
+          <div class="wordcloud-container flex grow items-center justify-center text-center"{% if osas_wordcloud_url %} aria-busy="true"{% endif %}>
+            {% if osas_wordcloud_url %}
+            <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud" width="800" height="400"
+              style="max-width:100%; height:auto; border-radius:8px;">
+            {% else %}
+            <p class="text-muted">No WordCloud generated yet.</p>
+            {% endif %}
           </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      class="bg-white border border-base-200 mb-6 p-6 rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-      <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
-        Action Items & Recommendations
-      </h2>
-      <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
-      <div id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
-        {% for row in "123" %}
-        <div class="p-3 rounded-default action-skeleton" aria-hidden="true">
-          <span class="skeleton-inline" style="width:100%"></span>
-          <span class="skeleton-inline" style="width:100%"></span>
-          <span class="skeleton-inline" style="width:60%"></span>
-        </div>
-        {% endfor %}
-      </div>
+        {% endcomponent %}
+      </section>
     </div>
 {% endblock %}
