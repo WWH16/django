@@ -11,37 +11,35 @@
   const COUNTS_ERROR = 'Could not load the counts. Reload the page to try again.';
   const NO_FEEDBACK = 'No feedback for these filters.';
   const SENTIMENT_TONES = { positive: 'success', neutral: 'warning', negative: 'danger' };
-  // The classes of unfold/helpers/label.html, so the labels look the same as in the admin lists.
-  const LABEL_TONES = {
-    success: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
-    default: 'bg-base-500/8 text-base-700 dark:bg-base-500/20 dark:text-base-200',
-    danger: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400',
-    warning: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400',
-    info: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
-  };
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');
   }
 
-  // Light falls from the top of each bar.
-  function glassBar(color) {
-    return ({ chart: { ctx, chartArea, scales }, raw }) => {
-      if (!chartArea) return;
-      const light = ctx.createLinearGradient(0, scales.y.getPixelForValue(raw), 0, chartArea.bottom);
-      light.addColorStop(0, `${color}99`);
-      light.addColorStop(1, `${color}26`);
-      return light;
-    };
-  }
+  // The same 28% fill as in osas_admin.css.
+  const faded = color => `${color}47`;
+
+  // Bars on whole pixels, so that their thin lines are sharp.
+  const sharpBars = {
+    id: 'sharpBars',
+    beforeDatasetsDraw(chart) {
+      const ratio = chart.currentDevicePixelRatio;
+      const whole = value => Math.round(value * ratio) / ratio;
+      chart.getSortedVisibleDatasetMetas().flatMap(meta => meta.data).forEach(bar => {
+        const left = whole(bar.x - bar.width / 2);
+        bar.width = whole(bar.width);
+        bar.x = left + bar.width / 2;
+        bar.y = whole(bar.y);
+      });
+    }
+  };
 
   function getChartColors() {
     const style = getComputedStyle(document.documentElement);
     const color = name => style.getPropertyValue(name).trim();
 
     return {
-      edges: ['--positive', '--neutral', '--negative'].map(color),
-      glass: ['--positive-glass', '--neutral-glass', '--negative-glass'].map(color),
+      series: ['--positive', '--neutral', '--negative'].map(color),
       text: color('--text-color'),
       line: color('--line-color'),
       card: color('--card-color')
@@ -79,9 +77,11 @@ function renderCharts(data) {
       borderWidth: 1,
       padding: 10,
       boxPadding: 4,
-      usePointStyle: true
+      multiKeyBackground: colors.card
     };
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    // Screens at 125% or 150% would blur the charts.
+    Chart.defaults.devicePixelRatio = () => Math.ceil(devicePixelRatio);
 
     let total = 0, pos = 0, neu = 0, neg = 0;
     if (data.services && Array.isArray(data.services)) {
@@ -111,11 +111,9 @@ function renderCharts(data) {
           labels: ['Positive', 'Neutral', 'Negative'],
           datasets: [{
             data: pieData,
-            backgroundColor: colors.glass.map(color => `${color}59`),
-            borderColor: colors.edges,
-            borderWidth: 1,
-            borderRadius: 4,
-            spacing: pieData.filter(Boolean).length > 1 ? 4 : 0
+            backgroundColor: colors.series.map(faded),
+            borderColor: colors.series,
+            borderWidth: 1
           }]
         },
         options: {
@@ -144,17 +142,16 @@ function renderCharts(data) {
       
       osasBarChart = new Chart(ctx, {
         type: 'bar',
-        plugins: useDataLabels ? [ChartDataLabels] : [],
+        plugins: useDataLabels ? [ChartDataLabels, sharpBars] : [sharpBars],
         data: {
           labels: serviceLabels,
           datasets: seriesKeys.map((key, i) => ({
             label: key.textContent,
             data: data.services.map(s => Number(s[key.textContent.toLowerCase()] || 0)),
             hidden: key.getAttribute('aria-pressed') === 'false',
-            backgroundColor: glassBar(colors.glass[i]),
-            borderColor: colors.edges[i],
+            backgroundColor: faded(colors.series[i]),
+            borderColor: colors.series[i],
             borderWidth: 1,
-            borderRadius: 4,
             // Keeps the three bars of a service together when there is room to spare.
             categoryPercentage: ({ chart }) => Math.min(0.75, 165 * serviceLabels.length / chart.width),
             barPercentage: 0.88,
@@ -295,7 +292,7 @@ function applyCurrentFilters() {
   }
 
   function label(text, tone) {
-    return `<span class="inline-block font-semibold rounded-default text-[11px] uppercase whitespace-nowrap h-6 leading-6 px-2 ${LABEL_TONES[tone]}">${escapeHtml(text)}</span>`;
+    return `<span class="tone-label inline-block font-semibold text-important text-[11px] uppercase whitespace-nowrap h-6 leading-6 px-2" data-tone="${tone}">${escapeHtml(text)}</span>`;
   }
 
   function renderRecentFeedback(items) {

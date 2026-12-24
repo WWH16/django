@@ -1,11 +1,9 @@
-/* Colored glass: a see-through fill (-glass) with a solid edge. The charts read these colors, so write them as #rrggbb. */
+/* Each feeling has one faded color: a pale fill with a sharp line. The charts read these colors, so write them as #rrggbb. */
 :root {
-  --positive: #059669;
-  --neutral: #d97706;
-  --negative: #be123c;
-  --positive-glass: #34d399;
-  --neutral-glass: #fbbf24;
-  --negative-glass: #fb7185;
+  --positive: #34736d;
+  --neutral: #b4883f;
+  --negative: #a04a3a;
+  --info: #4b6f94;
   --line-color: var(--color-base-200);
   --track-color: var(--color-base-100);
   --text-color: var(--color-font-default-light);
@@ -13,9 +11,10 @@
 }
 
 .dark {
-  --positive: #34d399;
-  --neutral: #fbbf24;
-  --negative: #f43f5e;
+  --positive: #62afa5;
+  --neutral: #dcb875;
+  --negative: #c46a5c;
+  --info: #8fb0d0;
   --line-color: var(--color-base-800);
   --track-color: var(--color-base-800);
   --text-color: var(--color-font-default-dark);
@@ -23,24 +22,24 @@
 }
 
 /* The names of Unfold's label colours. */
+[data-tone] {
+  --tone: var(--color-base-500);
+}
+
 [data-tone="success"] {
   --tone: var(--positive);
-  --glass: var(--positive-glass);
 }
 
 [data-tone="danger"] {
   --tone: var(--negative);
-  --glass: var(--negative-glass);
 }
 
 [data-tone="warning"] {
   --tone: var(--neutral);
-  --glass: var(--neutral-glass);
 }
 
 [data-tone="info"] {
-  --tone: var(--color-blue-500);
-  --glass: #60a5fa;
+  --tone: var(--info);
 }
 
 /* Sizes follow the room beside the sidebar, which can open and close, not the screen. */
@@ -111,7 +110,6 @@
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: var(--border-radius, 6px);
   color: var(--tone);
 }
 
@@ -121,9 +119,10 @@
 
 .count-icon,
 .keyed::before,
+.tone-label,
 .share-bar > i,
 .meter > i {
-  background-color: color-mix(in srgb, var(--glass) 35%, transparent);
+  background-color: color-mix(in srgb, var(--tone) 28%, transparent);
   box-shadow: inset 0 0 0 1px var(--tone);
 }
 
@@ -192,7 +191,6 @@
   width: 0.625rem;
   height: 0.625rem;
   margin-right: 0.25rem;
-  border-radius: 50%;
 }
 
 .chart-area {
@@ -373,8 +371,6 @@
 .share-bar,
 .meter {
   height: 0.5rem;
-  border-radius: 0.25rem;
-  overflow: hidden;
 }
 
 .share-bar {
@@ -395,10 +391,6 @@
 
 .meter {
   background-color: var(--track-color);
-}
-
-.meter > i {
-  border-radius: inherit;
 }
 
 /* A message instead of the cards. */
