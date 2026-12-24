@@ -272,7 +272,7 @@ function showDashboardError() {
     document.getElementById(`osas-${name}-count`).textContent = '\u2014';
   });
   ['positive', 'neutral', 'negative'].forEach(name => {
-    document.getElementById(`osas-${name}-percent`).textContent = 'Could not load';
+    document.getElementById(`osas-${name}-percent`).textContent = '\u2014';
     document.getElementById(`osas-pie-${name}-percent`).textContent = '\u2014';
   });
   document.getElementById('service-cards').innerHTML = `<p class="text-subtle">${COUNTS_ERROR}</p>`;
@@ -458,9 +458,9 @@ function applyCurrentFilters() {
     const negPercent = data.negative_percent;
 
     const percentElements = [
-      { id: 'osas-positive-percent', value: `${posPercent}% of the feedbacks` },
-      { id: 'osas-neutral-percent', value: `${neuPercent}% of the feedbacks` },
-      { id: 'osas-negative-percent', value: `${negPercent}% of the feedbacks` },
+      { id: 'osas-positive-percent', value: `${posPercent}%` },
+      { id: 'osas-neutral-percent', value: `${neuPercent}%` },
+      { id: 'osas-negative-percent', value: `${negPercent}%` },
       { id: 'osas-pie-total', value: total.toLocaleString() },
       { id: 'osas-pie-positive-percent', value: `${posPercent}%` },
       { id: 'osas-pie-neutral-percent', value: `${neuPercent}%` },

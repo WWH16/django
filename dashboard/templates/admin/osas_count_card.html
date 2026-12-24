@@ -1,0 +1,17 @@
+{% load unfold %}
+{% component "unfold/components/card.html" %}
+<h3>{{ title }}</h3>
+<p class="font-semibold text-2xl text-important tracking-tight tabular-nums">
+  <span id="osas-{{ name }}-count" class="loaded-only"></span>
+  <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
+</p>
+<span class="tone-text material-symbols-outlined absolute right-0 top-0" data-tone="{{ tone }}" aria-hidden="true">{{ icon }}</span>
+<p class="border-t border-base-200 -mb-6 -mx-6 mt-6 pb-2 pt-2 px-6 dark:border-base-800">
+  {% if name == "total" %}
+  <span id="osas-total-description" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:4rem"></span>
+  {% else %}
+  <strong id="osas-{{ name }}-percent" class="loaded-only tone-text font-semibold" data-tone="{{ tone }}"></strong><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span>
+  of the feedbacks
+  {% endif %}
+</p>
+{% endcomponent %}

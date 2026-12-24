@@ -27,59 +27,10 @@
       </div>
 
       <section class="dash-row dash-counts" aria-busy="true" data-loads="dashboard">
-        {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="info">
-          <h2 class="font-medium">Total Comments</h2>
-          <p class="count-value">
-            <span id="osas-total-count" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
-          </p>
-          <span class="material-symbols-outlined count-icon" aria-hidden="true">chat</span>
-          <p class="text-subtle text-xs" id="osas-total-description">All Time</p>
-        </div>
-        {% endcomponent %}
-        {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="success">
-          <h2 class="font-medium">Positive Feedback</h2>
-          <p class="count-value">
-            <span id="osas-positive-count" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
-          </p>
-          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_satisfied</span>
-          <p class="text-subtle text-xs">
-            <span id="osas-positive-percent" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-          </p>
-        </div>
-        {% endcomponent %}
-        {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="neutral">
-          <h2 class="font-medium">Neutral Feedback</h2>
-          <p class="count-value">
-            <span id="osas-neutral-count" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
-          </p>
-          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_neutral</span>
-          <p class="text-subtle text-xs">
-            <span id="osas-neutral-percent" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-          </p>
-        </div>
-        {% endcomponent %}
-        {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="danger">
-          <h2 class="font-medium">Negative Feedback</h2>
-          <p class="count-value">
-            <span id="osas-negative-count" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
-          </p>
-          <span class="material-symbols-outlined count-icon" aria-hidden="true">sentiment_dissatisfied</span>
-          <p class="text-subtle text-xs">
-            <span id="osas-negative-percent" class="loaded-only"></span>
-            <span class="skeleton-inline" aria-hidden="true" style="width:8rem"></span>
-          </p>
-        </div>
-        {% endcomponent %}
+        {% include "admin/osas_count_card.html" with name="total" title="Total Comments" tone="info" icon="chat" %}
+        {% include "admin/osas_count_card.html" with name="positive" title="Positive Feedback" tone="success" icon="sentiment_satisfied" %}
+        {% include "admin/osas_count_card.html" with name="neutral" title="Neutral Feedback" tone="neutral" icon="sentiment_neutral" %}
+        {% include "admin/osas_count_card.html" with name="negative" title="Negative Feedback" tone="danger" icon="sentiment_dissatisfied" %}
       </section>
 
       <section class="dash-row dash-charts" aria-busy="true" data-loads="dashboard">
