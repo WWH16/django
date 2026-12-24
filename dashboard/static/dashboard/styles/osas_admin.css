@@ -1,5 +1,11 @@
 :root {
-  --border-color: #e5e7eb;
+  --border-color: var(--color-base-200);
+  --muted-color: var(--color-font-subtle-light);
+}
+
+.dark {
+  --border-color: var(--color-base-800);
+  --muted-color: var(--color-font-subtle-dark);
 }
 
 .row {
@@ -41,7 +47,7 @@
 }
 
 .text-muted {
-  color: #6b7280;
+  color: var(--muted-color);
 }
 
 .text-dark {
@@ -207,7 +213,7 @@
 .progress {
   width: 100%;
   height: 8px;
-  background: #e5e7eb;
+  background: var(--border-color);
   border-radius: 6px;
   overflow: hidden;
 }
