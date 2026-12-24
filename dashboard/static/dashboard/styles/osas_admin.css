@@ -423,7 +423,7 @@
 .share-bar {
   display: flex;
   gap: 0.375rem;
-  margin: 0.5rem 0 1rem;
+  margin-top: 0.75rem;
 }
 
 [aria-busy="true"] .share-bar {
@@ -451,38 +451,8 @@
   border-radius: var(--border-radius, 6px);
 }
 
-#service-cards .count-value {
-  font-size: 1.5rem;
-}
-
-.service-counts {
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-font-subtle-light);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.dark .service-counts {
-  color: var(--color-font-subtle-dark);
-}
-
-.service-counts dd,
-.dash h3 {
-  color: var(--color-font-important-light);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-}
-
-.dark .service-counts dd,
-.dark .dash h3 {
-  color: var(--color-font-important-dark);
-}
-
-.service-counts dd {
-  margin-top: 0.125rem;
-  font-variant-numeric: tabular-nums;
+.dash li h3 {
+  color: var(--strong-color);
 }
 
 #service-priority-list {

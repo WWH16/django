@@ -2,11 +2,11 @@
 {# Used for the loading placeholder and for the filled card, so both keep the same size. #}
 {% component "unfold/components/card.html" %}
 <h2 class="font-semibold text-[15px] text-important truncate" data-field="name">{{ name }}</h2>
-<p class="text-subtle text-xs">
-  <span class="count-value text-important">
+<p class="text-subtle">
+  <strong class="font-semibold text-2xl text-important tracking-tight">
     <span class="loaded-only" data-field="satisfaction"></span>
     <span class="skeleton-inline" aria-hidden="true" style="width:3.5rem;height:1.25rem"></span>
-  </span>
+  </strong>
   Positive Sentiments
 </p>
 <div class="share-bar" aria-hidden="true">
@@ -14,7 +14,7 @@
   <i data-tone="neutral"></i>
   <i data-tone="danger"></i>
 </div>
-<dl class="service-counts">
+<dl class="rows">
   <div>
     <dt class="keyed" data-tone="success">Positive</dt>
     <dd><span class="loaded-only" data-field="positive"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
