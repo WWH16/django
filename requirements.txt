@@ -2,7 +2,6 @@ amqp==5.3.1
 asgiref==3.9.0
 billiard==4.2.2
 celery==5.5.3
-certifi==2025.8.3
 click==8.3.0
 click-didyoumean==0.3.1
 click-plugins==1.1.1.2
@@ -22,7 +21,6 @@ django-unfold==0.64.2
 django_celery_results==2.6.0
 fonttools==4.60.0
 gunicorn==23.0.0
-idna==3.10
 joblib==1.5.2
 kiwisolver==1.4.9
 kombu==5.5.4
@@ -40,7 +38,6 @@ PyYAML==6.0.3
 redis==6.4.0
 scikit-learn==1.3.2
 scipy==1.16.2
-setuptools==80.9.0
 six==1.17.0
 sqlparse==0.6.1
 tablib==3.8.0
@@ -49,6 +46,5 @@ typing_extensions==4.15.0
 tzdata==2025.2
 vine==5.1.0
 wcwidth==0.2.14
-wheel==0.45.1
 whitenoise==6.9.0
 wordcloud==1.9.4
