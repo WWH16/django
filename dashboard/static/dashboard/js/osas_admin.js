@@ -419,8 +419,8 @@ function applyCurrentFilters() {
     const byNeutralDesc = [...services].sort((a, b) => b.pctNeu - a.pctNeu);
     const byPositiveDesc = [...services].sort((a, b) => b.sat - a.sat);
 
-    const mostNegative = byNegativeDesc[0];
-    if (mostNegative && mostNegative.pctNeg >= config.urgent.negativeThreshold && mostNegative.total >= config.urgent.minSample) {
+    const mostNegative = byNegativeDesc.find(s => s.total >= config.urgent.minSample);
+    if (mostNegative && mostNegative.pctNeg >= config.urgent.negativeThreshold) {
       recommendations.push({
         type: 'urgent',
         priority: 1,
@@ -430,8 +430,8 @@ function applyCurrentFilters() {
       });
     }
 
-    const mostNeutral = byNeutralDesc[0];
-    if (mostNeutral && mostNeutral.pctNeu >= config.review.neutralThreshold && mostNeutral.total >= config.review.minSample && !recommendations.find(r => r.message.includes(mostNeutral.name))) {
+    const mostNeutral = byNeutralDesc.find(s => s.total >= config.review.minSample);
+    if (mostNeutral && mostNeutral.pctNeu >= config.review.neutralThreshold && !recommendations.find(r => r.message.includes(mostNeutral.name))) {
       recommendations.push({
         type: 'review',
         priority: 2,
@@ -441,8 +441,8 @@ function applyCurrentFilters() {
       });
     }
 
-    const mostPositive = byPositiveDesc[0];
-    if (mostPositive && mostPositive.total >= config.maintain.minSample) {
+    const mostPositive = byPositiveDesc.find(s => s.total >= config.maintain.minSample && s.pctNeg < config.urgent.negativeThreshold);
+    if (mostPositive && mostPositive.sat >= config.maintain.positiveThreshold) {
       recommendations.push({
         type: 'maintain',
         priority: 3,

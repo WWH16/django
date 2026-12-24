@@ -1,8 +1,11 @@
+import json
 import re
+import shutil
+import subprocess
 from datetime import datetime, timedelta
 from importlib import import_module
 from pathlib import Path
-from unittest import mock
+from unittest import mock, skipUnless
 
 import tablib
 from axes.models import AccessAttempt
@@ -13,7 +16,7 @@ from django.contrib.staticfiles import finders
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.utils import timezone
@@ -446,6 +449,33 @@ class DashboardApiTests(TestCase):
     def test_recent_comments_are_shortened(self):
         items = self.client.get(reverse("recent-osas-feedback"), {"limit": 2}).json()
         self.assertEqual([len(item["comments"]) for item in items], [90, 90])
+
+
+@skipUnless(shutil.which("node"), "Node runs the dashboard script")
+class ActionItemTests(SimpleTestCase):
+    def cards(self, services):
+        """(label, service) of each action item, for services given as {name: (positive, neutral, negative)}."""
+        script = Path(finders.find("dashboard/js/osas_admin.js")).read_text(encoding="utf-8").rstrip()
+        data = {"services": [
+            {"name": name, "positive": p, "neutral": u, "negative": n} for name, (p, u, n) in services.items()
+        ]}
+        page = f"""
+            const box = {{}}, document = {{ addEventListener() {{}}, getElementById: () => box }};
+            {script.removesuffix("})();")} renderActionItems({json.dumps(data)}); }})();
+            console.log(box.innerHTML);
+        """
+        html = subprocess.run(["node", "-"], input=page, capture_output=True, check=True, encoding="utf-8").stdout
+        return re.findall(r">(\w+):</strong>\s*(\w+)", html)
+
+    def test_only_a_good_service_is_praised(self):
+        for services, cards in (
+            ({"Library": (80, 10, 10), "Wifi": (40, 30, 30)}, [("Urgent", "Wifi"), ("Maintain", "Library")]),
+            ({"Library": (44, 29, 27)}, [("Urgent", "Library")]),
+            ({"Library": (50, 27, 23)}, [("Urgent", "Library")]),
+            ({"Library": (400, 350, 250), "Wifi": (0, 1, 1)}, [("Urgent", "Library")]),
+        ):
+            with self.subTest(services=services):
+                self.assertEqual(self.cards(services), cards)
 
 
 class SignupTests(TestCase):
