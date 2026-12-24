@@ -571,6 +571,7 @@
   padding: 0;
   border: 0;
   border-radius: 0.6rem;
+  translate: none;
   background: var(--drawer-bg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   overflow: hidden;
@@ -589,7 +590,8 @@
 
 @keyframes drawer-in {
   from {
-    transform: translateX(110%);
+    opacity: 0;
+    transform: translateX(1rem);
   }
 }
 
