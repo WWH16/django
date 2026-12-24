@@ -12,35 +12,33 @@
 {% endblock %}
 
 {% block content %}
-    <dialog id="filter-drawer" aria-label="Filter feedback">
-      <form method="dialog" id="filter-form">
-        <div class="offcanvas-body">
-
-          <div class="filter-section">
-            <h6>By year</h6>
-            <div class="filter-list">
-              <label class="filter-option"><input type="radio" name="year" value="" checked> All Time</label>
+    <dialog id="filter-drawer" class="shadow-xs text-default" aria-label="Filter feedback">
+      <form method="dialog" id="filter-form" class="flex flex-col h-full">
+        <div class="flex flex-col gap-4 grow overflow-auto px-3 py-2.5 scrollbar-default">
+          <fieldset>
+            <legend class="font-semibold mb-2 text-important">By year</legend>
+            <div class="filter-options border border-base-200 rounded-default shadow-xs dark:bg-base-900 dark:border-base-700">
+              <label><input type="radio" name="year" value="" checked> All Time</label>
               {% for year in feedback_years %}
-              <label class="filter-option"><input type="radio" name="year" value="{{ year.year }}"> {{ year.year }}</label>
+              <label><input type="radio" name="year" value="{{ year.year }}"> {{ year.year }}</label>
               {% endfor %}
             </div>
-          </div>
+          </fieldset>
 
-          <div class="filter-section">
-            <h6>By semester</h6>
-            <div class="filter-list">
-              <label class="filter-option"><input type="radio" name="semester" value="" checked> All Semesters</label>
+          <fieldset>
+            <legend class="font-semibold mb-2 text-important">By semester</legend>
+            <div class="filter-options border border-base-200 rounded-default shadow-xs dark:bg-base-900 dark:border-base-700">
+              <label><input type="radio" name="semester" value="" checked> All Semesters</label>
               {% for semester in semesters %}
-              <label class="filter-option"><input type="radio" name="semester" value="{{ semester.term }}"> {{ semester }}</label>
+              <label><input type="radio" name="semester" value="{{ semester.term }}"> {{ semester }}</label>
               {% endfor %}
             </div>
-          </div>
-
+          </fieldset>
         </div>
 
-        <div class="filter-footer">
-          <button value="reset" class="apply-btn">Reset filters</button>
-          <button value="apply" class="apply-btn">Show counts</button>
+        <div class="border-t border-base-200 flex flex-col gap-2 px-3 py-2.5 dark:border-base-700">
+          {% component "unfold/components/button.html" with submit=1 value="apply" %}Show counts{% endcomponent %}
+          {% component "unfold/components/button.html" with submit=1 value="reset" variant="default" %}Reset filters{% endcomponent %}
         </div>
       </form>
     </dialog>
