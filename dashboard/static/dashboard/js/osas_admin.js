@@ -295,7 +295,7 @@ function applyCurrentFilters() {
   }
 
   function label(text, tone) {
-    return `<span class="tone-label inline-block font-semibold text-important text-[11px] uppercase whitespace-nowrap h-6 leading-6 px-2" data-tone="${tone}">${escapeHtml(text)}</span>`;
+    return `<span class="tone-label inline-block font-semibold rounded-default text-[11px] uppercase whitespace-nowrap h-6 leading-6 px-2" data-tone="${tone}">${escapeHtml(text)}</span>`;
   }
 
   function renderRecentFeedback(items) {
