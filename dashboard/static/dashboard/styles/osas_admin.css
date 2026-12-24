@@ -1,8 +1,9 @@
 /* Each feeling has one pastel: a 28% fill with a thin line. The charts read these colors, so write them as #rrggbb. */
 :root {
   --positive: #70c98c;
-  --neutral: #ffcd56;
+  --neutral: #9099a8;
   --negative: #de6a5a;
+  --warning: #ffcd56;
   --info: #78b4ff;
   --line-color: var(--color-base-200);
   --track-color: var(--color-base-100);
@@ -17,7 +18,7 @@
   --card-color: var(--color-base-900);
 }
 
-/* The names of Unfold's label colours. */
+/* The names of Unfold's label colours, and neutral for neutral feedback. */
 [data-tone] {
   --tone: var(--color-base-500);
 }
@@ -30,8 +31,12 @@
   --tone: var(--negative);
 }
 
-[data-tone="warning"] {
+[data-tone="neutral"] {
   --tone: var(--neutral);
+}
+
+[data-tone="warning"] {
+  --tone: var(--warning);
 }
 
 [data-tone="info"] {

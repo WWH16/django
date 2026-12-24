@@ -10,7 +10,7 @@
   const BUSY_DELAY_MS = 150;
   const COUNTS_ERROR = 'Could not load the counts. Reload the page to try again.';
   const NO_FEEDBACK = 'No feedback for these filters.';
-  const SENTIMENT_TONES = { positive: 'success', neutral: 'warning', negative: 'danger' };
+  const SENTIMENT_TONES = { positive: 'success', neutral: 'neutral', negative: 'danger' };
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');

@@ -84,7 +84,7 @@
         </div>
         {% endcomponent %}
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="warning">
+        <div class="count-tile" data-tone="neutral">
           <h2 class="font-medium">Neutral Feedback</h2>
           <p class="count-value">
             <span id="osas-neutral-count" class="loaded-only"></span>
@@ -117,7 +117,7 @@
         {% component "unfold/components/card.html" with title="Sentiment Distribution by OSAS Services" %}
           <div class="series-keys">
             <button type="button" class="keyed" data-tone="success" aria-pressed="true">Positive</button>
-            <button type="button" class="keyed" data-tone="warning" aria-pressed="true">Neutral</button>
+            <button type="button" class="keyed" data-tone="neutral" aria-pressed="true">Neutral</button>
             <button type="button" class="keyed" data-tone="danger" aria-pressed="true">Negative</button>
           </div>
           <div class="chart-area">
@@ -148,7 +148,7 @@
                 <dd><span id="osas-pie-positive-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
               </div>
               <div>
-                <dt class="keyed" data-tone="warning">Neutral</dt>
+                <dt class="keyed" data-tone="neutral">Neutral</dt>
                 <dd><span id="osas-pie-neutral-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
               </div>
               <div>
