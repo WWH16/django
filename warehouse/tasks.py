@@ -117,7 +117,7 @@ def Process_all_Data(*args, **kwargs):
 
 def word_color(word, font_size, **kwargs):
     """The same picture is shown in light and dark mode, so these colors are readable on both."""
-    return "#3b82f6" if font_size >= 36 else "#6b7c94"
+    return "#5b81a8" if font_size >= 36 else "#7b8088"
 
 
 @shared_task
