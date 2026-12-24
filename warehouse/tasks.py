@@ -1,6 +1,7 @@
 from functools import cache
 from pathlib import Path
 
+import matplotlib
 from celery import shared_task
 from celery.utils.log import get_task_logger
 from django.conf import settings
@@ -114,6 +115,11 @@ def Process_all_Data(*args, **kwargs):
     return "Sync + feedback + wordclouds processed."
 
 
+def word_color(word, font_size, **kwargs):
+    """The same picture is shown in light and dark mode, so these colors are readable on both."""
+    return "#3b82f6" if font_size >= 36 else "#6b7c94"
+
+
 @shared_task
 def generate_feedback_wordcloud_task():
     comments = list(StudentFeedback.objects.exclude(comments="").values_list("comments", flat=True))
@@ -122,6 +128,18 @@ def generate_feedback_wordcloud_task():
     text = " ".join(sentiment_pipeline().named_steps["preprocess"].transform(comments))
     path = Path(settings.MEDIA_ROOT, WORDCLOUD_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
-    WordCloud(width=800, height=400, background_color="white", colormap="Greens").generate(text).to_file(path)
+    WordCloud(
+        width=800,
+        height=400,
+        scale=2,
+        mode="RGBA",
+        background_color=None,
+        color_func=word_color,
+        font_path=str(Path(matplotlib.get_data_path(), "fonts/ttf/DejaVuSans-Bold.ttf")),
+        prefer_horizontal=1,
+        min_font_size=16,
+        max_font_size=64,
+        margin=8,
+    ).generate(text).to_file(path)
     logger.info("WordCloud saved at %s", path)
     return str(path)

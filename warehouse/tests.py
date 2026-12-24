@@ -1,9 +1,11 @@
 from importlib import import_module
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 from django.apps import apps
 from django.test import TestCase
 from django.utils import timezone
+from PIL import Image
 
 from system.models import Service, Student, StudentFeedback
 from warehouse import tasks
@@ -75,6 +77,22 @@ class LoadFeedbackTests(TestCase):
         Student.objects.filter(pk=student.pk).update(studentName="Ana Cruz")
         tasks.sync_students_task()
         self.assertEqual(DimStudent.objects.get().student_name, "Ana Cruz")
+
+
+class WordCloudTests(TestCase):
+    def test_picture_suits_the_page_in_light_and_dark_mode(self):
+        StudentFeedback.objects.create(service=Service.objects.create(serviceName="Library"), comments="quiet library")
+        pipeline = mock.Mock(named_steps={"preprocess": mock.Mock(transform=list)})
+
+        with TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            with mock.patch.object(tasks, "sentiment_pipeline", return_value=pipeline):
+                path = tasks.generate_feedback_wordcloud_task()
+            with Image.open(path) as picture:
+                width, height = picture.size
+                transparency = picture.convert("RGBA").getchannel("A")
+
+        self.assertEqual(width, 2 * height, "the page keeps a 2:1 space for the picture")
+        self.assertEqual(transparency.getextrema(), (0, 255), "only the words may cover the card")
 
 
 class LinkExistingFactsTests(TestCase):
