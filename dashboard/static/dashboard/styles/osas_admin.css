@@ -6,15 +6,19 @@
   --warning: #ffcd56;
   --info: #78b4ff;
   --line-color: var(--color-base-200);
+  --grid-color: var(--color-base-300);
   --track-color: var(--color-base-100);
-  --text-color: var(--color-font-default-light);
+  --text-color: var(--color-font-subtle-light);
+  --strong-color: var(--color-font-important-light);
   --card-color: #fff;
 }
 
 .dark {
   --line-color: var(--color-base-800);
+  --grid-color: var(--color-base-700);
   --track-color: var(--color-base-800);
-  --text-color: var(--color-font-default-dark);
+  --text-color: var(--color-font-subtle-dark);
+  --strong-color: var(--color-font-important-dark);
   --card-color: var(--color-base-900);
 }
 
@@ -261,7 +265,14 @@
 .bar-skeleton {
   display: none;
   position: absolute;
-  inset: 1.25rem 0 0 2.75rem;
+  inset: 1.25rem 0 0 0.5rem;
+}
+
+/* Beside the numbers of the axis. */
+@container (width < 38rem) {
+  .bar-skeleton {
+    left: 3.5rem;
+  }
 }
 
 [aria-busy="true"] .bar-skeleton {
@@ -271,7 +282,7 @@
 .bar-skeleton > div {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: repeat(3, 19%);
+  grid-template-columns: repeat(3, min(25%, 55px));
   grid-template-rows: minmax(0, 1fr) 1.75rem;
   justify-content: center;
   align-items: end;
@@ -296,26 +307,27 @@
 
 .ring-skeleton {
   position: absolute;
-  inset: 2px;
-  width: calc(100% - 4px);
-  height: calc(100% - 4px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background: none;
 }
 
 .ring-skeleton circle {
   fill: none;
   stroke: var(--skeleton-color);
-  stroke-width: 14;
+  stroke-width: 15;
 }
 
 .series-keys {
   display: flex;
+  justify-content: flex-end;
   gap: 1rem;
   margin-bottom: 1rem;
-  font-size: 0.75rem;
 }
 
 .series-keys button {
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -328,7 +340,6 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1.25rem;
 }
 
 .share-chart .chart-area {
@@ -348,8 +359,17 @@
     height: 12.5rem;
   }
 
-  .share-keys {
+  .share-chart .rows {
     flex: 1;
+    margin: 0;
+  }
+
+  .share-chart .rows > div {
+    padding: 0.5rem 0;
+  }
+
+  .share-chart .rows > :first-child {
+    border-top: 0;
   }
 }
 
@@ -362,28 +382,26 @@
   pointer-events: none;
 }
 
-.share-keys > div {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.5rem 0;
+/* Rows from edge to edge of the card, with a line above each. */
+.rows {
+  margin: 1.5rem -1.5rem -1.5rem;
 }
 
-.share-keys > div + div {
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 1.5rem;
   border-top: 1px solid var(--line-color);
 }
 
-.share-keys > div:last-child {
-  padding-bottom: 0;
+.rows dt {
+  color: var(--text-color);
 }
 
-.share-keys dd {
-  color: var(--color-font-important-light);
-  font-weight: 500;
+.rows dd {
+  color: var(--strong-color);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.dark .share-keys dd {
-  color: var(--color-font-important-dark);
 }
 
 .wordcloud-container[aria-busy="true"]>img {

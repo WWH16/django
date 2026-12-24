@@ -16,7 +16,7 @@
     return document.documentElement.classList.contains('dark');
   }
 
-  // The same 28% fill as in osas_admin.css.
+  // Bars and ring: a pastel fill inside a line of the full color.
   const faded = color => `${color}47`;
 
   // Bars on whole pixels, so that their thin lines are sharp.
@@ -42,6 +42,7 @@
       series: ['--positive', '--neutral', '--negative'].map(color),
       text: color('--text-color'),
       line: color('--line-color'),
+      grid: color('--grid-color'),
       card: color('--card-color')
     };
   }
@@ -122,7 +123,7 @@ function renderCharts(data) {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '72%',
+          cutout: '70%',
           plugins: {
             legend: { display: false },
             tooltip
@@ -142,6 +143,8 @@ function renderCharts(data) {
       }
 
       const useDataLabels = typeof ChartDataLabels !== 'undefined';
+      // Narrow bars have no room for their numbers, so the axis shows numbers instead.
+      const roomy = chart => useDataLabels && chart.width >= 140 * serviceLabels.length;
       
       osasBarChart = new Chart(ctx, {
         type: 'bar',
@@ -155,6 +158,7 @@ function renderCharts(data) {
             backgroundColor: faded(colors.series[i]),
             borderColor: colors.series[i],
             borderWidth: 1,
+            borderRadius: 6,
             // Keeps the three bars of a service together when there is room to spare.
             categoryPercentage: ({ chart }) => Math.min(0.75, 165 * serviceLabels.length / chart.width),
             barPercentage: 0.88,
@@ -168,14 +172,12 @@ function renderCharts(data) {
           layout: { padding: { top: 20 } },
           plugins: {
             datalabels: {
-              // Narrow bars have no room for numbers; the service cards show them too.
-              display: ({ chart, dataset, dataIndex }) =>
-                dataset.data[dataIndex] > 0 && chart.width >= 140 * serviceLabels.length && 'auto',
+              display: ({ chart, dataset, dataIndex }) => dataset.data[dataIndex] > 0 && roomy(chart) && 'auto',
               anchor: 'end',
               align: 'end',
               offset: 2,
               color: colors.text,
-              font: { size: 11, weight: 500 },
+              font: { size: 12 },
               formatter: value => value.toLocaleString()
             },
             legend: { display: false },
@@ -185,13 +187,20 @@ function renderCharts(data) {
             y: {
               beginAtZero: true,
               max: Math.max(1, ...data.services.flatMap(s => [s.positive, s.neutral, s.negative])),
-              border: { display: false },
-              grid: { color: colors.line, drawTicks: false },
-              ticks: { color: colors.text, includeBounds: false, maxTicksLimit: 6, padding: 8, precision: 0 }
+              border: { dash: [5, 5], dashOffset: 5, width: 0 },
+              grid: { color: colors.grid, tickWidth: 0, lineWidth: ({ tick }) => tick.value === 0 ? 1 : 0 },
+              ticks: {
+                display: ({ chart }) => !roomy(chart),
+                color: colors.text,
+                includeBounds: false,
+                maxTicksLimit: 6,
+                padding: 8,
+                precision: 0
+              }
             },
             x: {
-              border: { color: colors.line },
-              grid: { display: false },
+              border: { dash: [5, 5], dashOffset: 2, width: 0 },
+              grid: { color: colors.grid, tickWidth: 0 },
               ticks: {
                 autoSkip: false,
                 // On a phone, two-line names fit side by side, so keep them level.
