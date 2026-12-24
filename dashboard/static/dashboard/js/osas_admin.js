@@ -82,6 +82,9 @@ function renderCharts(data) {
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     // Screens at 125% or 150% would blur the charts.
     Chart.defaults.devicePixelRatio = () => Math.ceil(devicePixelRatio);
+    // Under the pointer the pastel gets a little deeper. The Chart.js default turns it into a strong color.
+    Chart.defaults.hoverBackgroundColor = (_, options) => `${options.borderColor}80`;
+    Chart.defaults.hoverBorderColor = (_, options) => options.borderColor;
 
     let total = 0, pos = 0, neu = 0, neg = 0;
     if (data.services && Array.isArray(data.services)) {
