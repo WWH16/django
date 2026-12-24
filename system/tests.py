@@ -156,6 +156,41 @@ class AdminLookTests(TestCase):
                 self.assertContains(response, "x" * 79 + "\u2026")
                 self.assertNotContains(response, "x" * 80)
 
+    def test_long_lists_are_filtered_with_dropdowns(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        department = Department.objects.create(departmentName="Computing")
+        for name in ("Library", "Wi-Fi"):
+            Program.objects.create(programName=name, department=department)
+            Service.objects.create(serviceName=name)
+            FactFeedback.objects.create(
+                service=DimService.objects.create(service_name=name),
+                sentiment=DimSentiment.objects.create(label=name),
+                comments=f"About {name}",
+                timestamp=timezone.now(),
+            )
+        for url, filters in (
+            ("/admin/system/student/", ["program"]),
+            ("/admin/system/studentfeedback/", ["service", "semester"]),
+            ("/admin/warehouse/factfeedback/", ["service", "sentiment", "semester"]),
+        ):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "Apply Filters")
+                panel = response.content.decode().split('id="filter-form"')[1]
+                names = re.findall(r'<select name="(\w+)"', panel)
+                self.assertEqual([name.split("__")[0] for name in names], filters)
+        library = DimService.objects.get(service_name="Library")
+        response = self.client.get(url, {**dict.fromkeys(names, ""), names[0]: library.pk})
+        self.assertContains(response, "About Library")
+        self.assertNotContains(response, "About Wi-Fi")
+
+    def test_applying_a_filter_keeps_the_search_but_not_the_page(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        response = self.client.get("/admin/system/studentfeedback/", {"q": "wifi", "p": 1})
+        panel = response.content.decode().split('id="filter-form"')[1]
+        self.assertIn('name="q" value="wifi"', panel)
+        self.assertNotIn('name="p"', panel)
+
     def test_dashboard_styles_do_not_restyle_the_unfold_sidebar(self):
         ours, unfold = (
             Path(finders.find(path)).read_text(encoding="utf-8")

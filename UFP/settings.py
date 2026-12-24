@@ -34,6 +34,7 @@ LOGIN_URL = '/accounts/select/'
 
 INSTALLED_APPS = [
     "unfold",
+    "unfold.contrib.filters",
     "unfold.contrib.import_export",
     "import_export",
     'accounts.apps.AccountsConfig',
@@ -71,7 +72,7 @@ ROOT_URLCONF = 'UFP.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

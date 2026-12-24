@@ -1,0 +1,2 @@
+{# Unfold also keeps the page number here, so a filter applied on page 9 opened a page that does not exist. #}
+{% for key, value in params.items %}{% if key != "p" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}

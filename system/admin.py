@@ -7,6 +7,7 @@ from django.utils.text import Truncator, smart_split
 
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
+from unfold.contrib.filters.admin import DropdownFilter, RelatedDropdownFilter
 
 from import_export.admin import ExportActionModelAdmin, ImportExportModelAdmin
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
@@ -30,7 +31,7 @@ admin.site.unregister(Group)
 
 
 
-class SemesterFilter(admin.SimpleListFilter):
+class SemesterFilter(DropdownFilter):
     title = 'Semester'
     parameter_name = 'semester'
 
@@ -72,7 +73,8 @@ class StudentAdmin(ModelAdmin, ImportExportModelAdmin):
     list_select_related = ('program',)
     list_per_page = 25
     search_fields = ('studentName',)
-    list_filter = ('program',)
+    list_filter = (('program', RelatedDropdownFilter),)
+    list_filter_submit = True
     raw_id_fields = ('user',)
     import_form_class = ImportForm
     export_form_class = ExportForm
@@ -94,7 +96,8 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
     list_display = (short_comments, 'service', 'timestamp')
     list_per_page = 25
     search_fields = ('student__studentName', 'student__studentID', 'service__serviceName')
-    list_filter = ('service', SemesterFilter)
+    list_filter = (('service', RelatedDropdownFilter), SemesterFilter)
+    list_filter_submit = True
     date_hierarchy = 'timestamp'
     import_form_class = ImportForm
     export_form_class = ExportForm
@@ -114,7 +117,8 @@ class FactFeedbackAdmin(ModelAdmin, ExportActionModelAdmin):
     list_display = ('service', short_comments, 'sentiment', 'timestamp')
     list_select_related = ('service', 'sentiment')
     list_per_page = 25
-    list_filter = ('service', 'sentiment', SemesterFilter)
+    list_filter = (('service', RelatedDropdownFilter), ('sentiment', RelatedDropdownFilter), SemesterFilter)
+    list_filter_submit = True
     date_hierarchy = 'timestamp'
     export_form_class = ExportForm
 
