@@ -41,7 +41,7 @@
     const head = table.tHead.rows[0];
     const rows = [...table.tBodies].map(b => [...b.rows].find(r => !r.querySelector('[colspan]'))).filter(Boolean);
     return {
-      w: (table.closest('[data-simplebar]')?.className ?? '').replace(/\bsimplebar\S*/g, ''),
+      w: table.parentElement.className,
       t: table.className,
       h: snap(head, true),
       x: [...head.cells].map(c => round(c.offsetWidth / table.offsetWidth)),
@@ -56,9 +56,7 @@
     if (n.nodeType === 3) return keep || !n.data.trim() ? n.data.replace(/\s+/g, ' ') : Math.round(width(n));
     if (n.nodeType !== 1) return '';
     if (n.id === 'changelist-form') return snapTable();
-    if (n.id === 'changelist-filter') {
-      return ['div', 'hidden 2xl:block! 2xl:pb-24', [['div', 'flex flex-col gap-4 w-80 2xl:sticky 2xl:top-4', [...n.querySelectorAll('h3')].map(h => snap(h.parentNode, true))]]];
-    }
+    if (n.id === 'changelist-filter') return '';
     if (SKIP.test(n.localName) || n.hidden || n.style.display === 'none' || n.type === 'hidden') return '';
     if (CONTROL.test(n.localName)) return keep && n.name ? {c: n.className, n: n.name} : {w: n.offsetWidth, h: n.offsetHeight};
     const k = LABEL.test(n.localName) || (keep && !n.classList.contains('toplinks') && !(n.localName === 'form' && n.method === 'post'));
