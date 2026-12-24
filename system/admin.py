@@ -8,6 +8,7 @@ from django.utils.text import Truncator, smart_split
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 from unfold.admin import ModelAdmin
 from unfold.contrib.filters.admin import DropdownFilter, RelatedDropdownFilter
+from unfold.decorators import display
 
 from import_export.admin import ExportActionModelAdmin, ImportExportModelAdmin
 from unfold.contrib.import_export.forms import ExportForm, ImportForm
@@ -114,13 +115,17 @@ class StudentFeedbackAdmin(ModelAdmin, ImportExportModelAdmin):
 @admin.register(FactFeedback)
 class FactFeedbackAdmin(ModelAdmin, ExportActionModelAdmin):
     resource_class = FactFeedbackResource
-    list_display = ('service', short_comments, 'sentiment', 'timestamp')
+    list_display = ('service', short_comments, 'sentiment_label', 'timestamp')
     list_select_related = ('service', 'sentiment')
     list_per_page = 25
     list_filter = (('service', RelatedDropdownFilter), ('sentiment', RelatedDropdownFilter), SemesterFilter)
     list_filter_submit = True
     date_hierarchy = 'timestamp'
     export_form_class = ExportForm
+
+    @display(description='Sentiment', ordering='sentiment', label={'Positive': 'success', 'Negative': 'danger'})
+    def sentiment_label(self, obj):
+        return obj.sentiment and obj.sentiment.label
 
 
 
@@ -217,7 +222,13 @@ admin.site.unregister(GroupResult)
 
 @admin.register(TaskResult)
 class TaskResultAdmin(DefaultTaskResultAdmin, ModelAdmin):
-    pass
+    list_display = ('task_id', 'periodic_task_name', 'task_name', 'date_done', 'status_label', 'worker')
+
+    @display(description='Status', ordering='status', label={
+        'SUCCESS': 'success', 'FAILURE': 'danger', 'RETRY': 'warning', 'STARTED': 'info',
+    })
+    def status_label(self, obj):
+        return obj.status
 
 @admin.register(GroupResult)
 class GroupResultAdmin(DefaultGroupResultAdmin, ModelAdmin):

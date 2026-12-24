@@ -17,6 +17,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.utils import timezone
+from django_celery_results.models import TaskResult
 from django_recaptcha.fields import ReCaptchaField
 from unfold.admin import ModelAdmin
 
@@ -190,6 +191,21 @@ class AdminLookTests(TestCase):
         panel = response.content.decode().split('id="filter-form"')[1]
         self.assertIn('name="q" value="wifi"', panel)
         self.assertNotIn('name="p"', panel)
+
+    def test_sentiment_and_task_status_are_coloured_labels(self):
+        self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
+        for name in ("Positive", "Neutral", "Negative"):
+            FactFeedback.objects.create(sentiment=DimSentiment.objects.create(label=name), timestamp=timezone.now())
+        for status in ("SUCCESS", "FAILURE"):
+            TaskResult.objects.create(task_id=status, status=status)
+        for url, colors in (
+            ("/admin/warehouse/factfeedback/", {"Positive": "green", "Neutral": "base", "Negative": "red"}),
+            ("/admin/django_celery_results/taskresult/", {"SUCCESS": "green", "FAILURE": "red"}),
+        ):
+            page = self.client.get(url).content.decode()
+            for text, color in colors.items():
+                with self.subTest(text=text):
+                    self.assertRegex(page, rf'<span class="[^"]* text-{color}-[^"]*"\s*>\s*{text}\s*</span>')
 
     def test_dashboard_styles_do_not_restyle_the_unfold_sidebar(self):
         ours, unfold = (
