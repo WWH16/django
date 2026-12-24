@@ -219,7 +219,6 @@ UNFOLD = {
     },
     "SIDEBAR": {
         "show_search": True,
-        "command_search": True,
         "show_all_applications": True,
         "navigation": [
             {
