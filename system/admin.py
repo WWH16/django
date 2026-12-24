@@ -204,11 +204,39 @@ class ClockedScheduleAdmin(BaseClockedScheduleAdmin, ModelAdmin):
     pass
 
 
-from django_celery_results.models import TaskResult
+from django_celery_results.models import GroupResult, TaskResult
+from django_celery_results.admin import GroupResultAdmin as DefaultGroupResultAdmin
 from django_celery_results.admin import TaskResultAdmin as DefaultTaskResultAdmin
 
 admin.site.unregister(TaskResult)
+admin.site.unregister(GroupResult)
 
 @admin.register(TaskResult)
 class TaskResultAdmin(DefaultTaskResultAdmin, ModelAdmin):
+    pass
+
+@admin.register(GroupResult)
+class GroupResultAdmin(DefaultGroupResultAdmin, ModelAdmin):
+    pass
+
+
+from axes.models import AccessAttempt, AccessFailureLog, AccessLog
+from axes.admin import AccessAttemptAdmin as BaseAccessAttemptAdmin
+from axes.admin import AccessFailureLogAdmin as BaseAccessFailureLogAdmin
+from axes.admin import AccessLogAdmin as BaseAccessLogAdmin
+
+admin.site.unregister(AccessAttempt)
+admin.site.unregister(AccessFailureLog)
+admin.site.unregister(AccessLog)
+
+@admin.register(AccessAttempt)
+class AccessAttemptAdmin(BaseAccessAttemptAdmin, ModelAdmin):
+    pass
+
+@admin.register(AccessFailureLog)
+class AccessFailureLogAdmin(BaseAccessFailureLogAdmin, ModelAdmin):
+    pass
+
+@admin.register(AccessLog)
+class AccessLogAdmin(BaseAccessLogAdmin, ModelAdmin):
     pass

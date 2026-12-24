@@ -15,6 +15,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.utils import timezone
 from django_recaptcha.fields import ReCaptchaField
+from unfold.admin import ModelAdmin
 
 from system.models import (
     Department, Program, Semester, Service, Student, StudentActivityLog, StudentFeedback, in_semester, within_limit,
@@ -134,6 +135,11 @@ class AdminSpeedTests(TestCase):
 
 
 class AdminLookTests(TestCase):
+    def test_every_admin_page_is_an_unfold_page(self):
+        for model, model_admin in admin.site._registry.items():
+            with self.subTest(model=model.__name__):
+                self.assertIsInstance(model_admin, ModelAdmin)
+
     def test_lists_shorten_long_comments(self):
         self.client.force_login(User.objects.create_superuser("admin", "admin@example.com", None))
         library = Service.objects.create(serviceName="Library")
