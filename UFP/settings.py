@@ -187,9 +187,6 @@ UNFOLD = {
     "SITE_HEADER": "UFP Admin",
     "SITE_SUBHEADER": "University Feedback Platform",
     "SHOW_BACK_BUTTON": True,
-    "EXTRA_CSS": [
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
-    ],
     "STYLES": [
         lambda request: static("system/css/skeleton.css"),
     ],
