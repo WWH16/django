@@ -201,22 +201,6 @@
   border-left: 4px solid #0d6efd;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 8px;
-  padding: 8px 12px;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.btn-primary {
-  background: #0d6efd;
-  color: #fff;
-}
-
 .badge {
   display: inline-block;
   padding: 4px 8px;
@@ -283,47 +267,6 @@
 
 .progress-bar {
   height: 100%;
-}
-
-.dropdown {
-  position: relative;
-}
-
-.dropdown-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  min-width: 220px;
-  background: var(--body-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 6px 0;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, .08);
-  display: none;
-  z-index: 10;
-}
-
-.dropdown:hover .dropdown-menu {
-  display: block;
-}
-
-.dropdown-item {
-  display: block;
-  padding: 8px 12px;
-  color: var(--body-fg);
-  text-decoration: none;
-}
-
-.dropdown-divider {
-  height: 1px;
-  background: var(--border-color);
-  margin: 6px 0;
-}
-
-.dropdown-header {
-  color: #6b7280;
-  font-size: .8rem;
-  margin: 6px 0;
 }
 
 .chart-area {
