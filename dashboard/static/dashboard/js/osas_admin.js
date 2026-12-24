@@ -25,32 +25,14 @@
   }
 
   function getChartColors() {
-    const isDark = detectDarkMode();
+    const style = getComputedStyle(document.documentElement);
+    const color = name => style.getPropertyValue(name).trim();
 
     return {
-      textColor: isDark ? '#e5e7eb' : '#374151',
-      axisColor: isDark ? '#d1d5db' : '#374151',
-      legendColor: isDark ? '#f3f4f6' : '#374151',
-      gridColor: isDark ? 'rgba(209, 213, 219, 0.2)' : 'rgba(55, 65, 81, 0.2)',
-      tooltipBackground: isDark ? '#1f2937' : '#ffffff',
-      tooltipTextColor: isDark ? '#f9fafb' : '#0f172a',
-      tooltipBorderColor: isDark ? 'rgba(209, 213, 219, 0.3)' : 'rgba(55, 65, 81, 0.2)',
-
-      positive: {
-        background: 'rgba(75, 192, 192, 0.75)',
-        border: 'rgba(75, 192, 192, 1)',
-        backgroundLight: 'rgba(75, 192, 192, 0.28)'
-      },
-      neutral: {
-        background: 'rgba(255, 205, 86, 0.75)',
-        border: 'rgba(255, 205, 86, 1)',
-        backgroundLight: 'rgba(255, 205, 86, 0.28)'
-      },
-      negative: {
-        background: 'rgba(255, 99, 132, 0.75)',
-        border: 'rgba(255, 99, 132, 1)',
-        backgroundLight: 'rgba(255, 99, 132, 0.28)'
-      }
+      series: ['--positive', '--neutral', '--negative'].map(color),
+      text: color('--text-color'),
+      line: color('--line-color'),
+      card: color('--card-color')
     };
   }
 
@@ -76,7 +58,18 @@ function renderCharts(data) {
     if (!data) return;
     currentData = data;
 
-    const CHART_COLORS = getChartColors();
+    const colors = getChartColors();
+    const tooltip = {
+      titleColor: colors.text,
+      bodyColor: colors.text,
+      backgroundColor: colors.card,
+      borderColor: colors.line,
+      borderWidth: 1,
+      padding: 10,
+      boxPadding: 4,
+      usePointStyle: true
+    };
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
 
     let total = 0, pos = 0, neu = 0, neg = 0;
     if (data.services && Array.isArray(data.services)) {
@@ -101,44 +94,23 @@ function renderCharts(data) {
       }
 
       osasPieChart = new Chart(pieCtx, {
-        type: 'pie',
+        type: 'doughnut',
         data: {
           labels: ['Positive', 'Neutral', 'Negative'],
           datasets: [{
-            backgroundColor: [
-              CHART_COLORS.positive.background,
-              CHART_COLORS.neutral.background,
-              CHART_COLORS.negative.background
-            ],
-            borderColor: [
-              CHART_COLORS.positive.border,
-              CHART_COLORS.neutral.border,
-              CHART_COLORS.negative.border
-            ],
             data: pieData,
-            borderWidth: 1,
-            hoverOffset: 5
+            backgroundColor: colors.series,
+            borderColor: colors.card,
+            borderWidth: 2
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          color: CHART_COLORS.textColor,
+          cutout: '72%',
           plugins: {
-            datalabels: {
-              display: false
-            },
-            legend: {
-              display: false
-            },
-            tooltip: {
-              titleColor: CHART_COLORS.tooltipTextColor,
-              bodyColor: CHART_COLORS.tooltipTextColor,
-              backgroundColor: CHART_COLORS.tooltipBackground,
-              borderColor: CHART_COLORS.tooltipBorderColor,
-              borderWidth: 1,
-              padding: 8
-            }
+            legend: { display: false },
+            tooltip
           }
         }
       });
@@ -148,9 +120,7 @@ function renderCharts(data) {
     if (barCanvas && barCanvas.getContext && window.Chart && data.services) {
       const ctx = barCanvas.getContext('2d');
       const serviceLabels = data.services.map(s => s.name);
-      const positiveData = data.services.map(s => Number(s.positive || 0));
-      const neutralData = data.services.map(s => Number(s.neutral || 0));
-      const negativeData = data.services.map(s => Number(s.negative || 0));
+      const seriesKeys = [...document.querySelectorAll('.series-keys button')];
 
       if (osasBarChart) {
         osasBarChart.destroy();
@@ -163,90 +133,57 @@ function renderCharts(data) {
         plugins: useDataLabels ? [ChartDataLabels] : [],
         data: {
           labels: serviceLabels,
-          datasets: [
-            {
-              label: 'Positive',
-              data: positiveData,
-              backgroundColor: CHART_COLORS.positive.backgroundLight,
-              borderColor: CHART_COLORS.positive.border,
-              borderWidth: 1,
-              maxBarThickness: 48
-            },
-            {
-              label: 'Neutral',
-              data: neutralData,
-              backgroundColor: CHART_COLORS.neutral.backgroundLight,
-              borderColor: CHART_COLORS.neutral.border,
-              borderWidth: 1,
-              maxBarThickness: 48
-            },
-            {
-              label: 'Negative',
-              data: negativeData,
-              backgroundColor: CHART_COLORS.negative.backgroundLight,
-              borderColor: CHART_COLORS.negative.border,
-              borderWidth: 1,
-              maxBarThickness: 48
-            }
-          ]
+          datasets: seriesKeys.map((key, i) => ({
+            label: key.textContent,
+            data: data.services.map(s => Number(s[key.textContent.toLowerCase()] || 0)),
+            hidden: key.getAttribute('aria-pressed') === 'false',
+            backgroundColor: colors.series[i],
+            borderRadius: 4,
+            // Keeps the three bars of a service together when there is room to spare.
+            categoryPercentage: ({ chart }) => Math.min(0.75, 165 * serviceLabels.length / chart.width),
+            barPercentage: 0.88,
+            maxBarThickness: 48
+          }))
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          color: CHART_COLORS.textColor,
+          interaction: { mode: 'index', intersect: false },
+          layout: { padding: { top: 20 } },
           plugins: {
-            datalabels: useDataLabels ? {
-              display: true,
-              color: CHART_COLORS.textColor,
-              
-              anchor: 'start',
-              align: 'start',
-              offset: -15,
-              font: {
-                size: 11
-              },
-              formatter: function(value) {
-                return value > 0 ? value : '';
-              }
-            } : { display: false },
-            legend: {
-              position: 'top',
-              labels: {
-                color: CHART_COLORS.legendColor,
-                font: { weight: '600', size: 12 },
-                usePointStyle: false,
-                padding: 20
-              }
+            datalabels: {
+              // Narrow bars have no room for numbers; the service cards show them too.
+              display: ({ chart, dataset, dataIndex }) =>
+                dataset.data[dataIndex] > 0 && chart.width >= 140 * serviceLabels.length && 'auto',
+              anchor: 'end',
+              align: 'end',
+              offset: 2,
+              color: colors.text,
+              font: { size: 11, weight: 500 },
+              formatter: value => value.toLocaleString()
             },
-            tooltip: {
-              titleColor: CHART_COLORS.tooltipTextColor,
-              bodyColor: CHART_COLORS.tooltipTextColor,
-              backgroundColor: CHART_COLORS.tooltipBackground,
-              borderColor: CHART_COLORS.tooltipBorderColor,
-              borderWidth: 1,
-              padding: 8
-            }
+            legend: { display: false },
+            tooltip
           },
           scales: {
             y: {
               beginAtZero: true,
-              ticks: {
-                color: CHART_COLORS.axisColor,
-                font: { weight: '600', size: 11 },
-                precision: 0
-              },
-              grid: {
-                color: CHART_COLORS.gridColor,
-                drawBorder: false
-              }
+              max: Math.max(1, ...data.services.flatMap(s => [s.positive, s.neutral, s.negative])),
+              border: { display: false },
+              grid: { color: colors.line, drawTicks: false },
+              ticks: { color: colors.text, includeBounds: false, maxTicksLimit: 6, padding: 8, precision: 0 }
             },
             x: {
+              border: { color: colors.line },
+              grid: { display: false },
               ticks: {
-                color: CHART_COLORS.axisColor,
-                font: { weight: '600', size: 11 }
-              },
-              grid: {
-                display: false
+                autoSkip: false,
+                color: colors.text,
+                font: ({ chart }) => ({ size: chart.width < 480 ? 11 : 12 }),
+                callback(value) {
+                  const name = this.getLabelForValue(value);
+                  return this.chart.width < 480 ? name.split(' ') : name;
+                }
               }
             }
           }
@@ -293,7 +230,7 @@ async function load(source, url, render, showError, loadId) {
 }
 
 function renderDashboard(data) {
-  document.querySelectorAll('.chart-error').forEach(message => { message.textContent = ''; });
+  document.querySelectorAll('.chart-error').forEach(message => { message.textContent = data.total ? '' : NO_FEEDBACK; });
   renderBaseline(data);
   renderCharts(data);
   updateTotalDescription();
@@ -497,9 +434,10 @@ function applyCurrentFilters() {
       { id: 'osas-positive-percent', value: `${posPercent}% of the feedbacks` },
       { id: 'osas-neutral-percent', value: `${neuPercent}% of the feedbacks` },
       { id: 'osas-negative-percent', value: `${negPercent}% of the feedbacks` },
-      { id: 'osas-pie-positive-percent', value: posPercent },
-      { id: 'osas-pie-neutral-percent', value: neuPercent },
-      { id: 'osas-pie-negative-percent', value: negPercent }
+      { id: 'osas-pie-total', value: total.toLocaleString() },
+      { id: 'osas-pie-positive-percent', value: `${posPercent}%` },
+      { id: 'osas-pie-neutral-percent', value: `${neuPercent}%` },
+      { id: 'osas-pie-negative-percent', value: `${negPercent}%` }
     ];
 
     percentElements.forEach(item => {
@@ -582,10 +520,20 @@ function applyCurrentFilters() {
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
+  function toggleSeries(event) {
+    const key = event.target.closest('button');
+    if (!key) return;
+    const show = key.getAttribute('aria-pressed') === 'false';
+    key.setAttribute('aria-pressed', show);
+    osasBarChart?.setDatasetVisibility([...event.currentTarget.children].indexOf(key), show);
+    osasBarChart?.update();
+  }
+
   function initializeEventHandlers() {
     const dialog = document.getElementById('filter-drawer');
     const form = document.getElementById('filter-form');
 
+    document.querySelector('.series-keys').addEventListener('click', toggleSeries);
     document.getElementById('filter-btn').addEventListener('click', () => {
       dialog.returnValue = '';
       dialog.showModal();

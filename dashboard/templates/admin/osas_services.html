@@ -5,11 +5,9 @@
 
 {% block extrahead %}
 {{ block.super }}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 <link rel="stylesheet" href="{% static 'dashboard/styles/osas_admin.css' %}" />
 <script
   src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="{% static 'dashboard/js/osas_admin.js' %}"></script>
 {% endblock %}
 
@@ -119,47 +117,47 @@
 
       <section class="dash-row dash-charts" aria-busy="true" data-loads="dashboard">
         {% component "unfold/components/card.html" with title="Sentiment Distribution by OSAS Services" %}
+          <div class="series-keys">
+            <button type="button" class="keyed" data-tone="success" aria-pressed="true">Positive</button>
+            <button type="button" class="keyed" data-tone="default" aria-pressed="true">Neutral</button>
+            <button type="button" class="keyed" data-tone="danger" aria-pressed="true">Negative</button>
+          </div>
           <div class="chart-area">
-            <canvas id="osasBarChart" style="width:100%;height:400px;"></canvas>
+            <canvas id="osasBarChart" role="img" aria-label="Positive, neutral and negative feedback of each service"></canvas>
             <p class="chart-error loaded-only text-subtle"></p>
-            <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
-              <div class="chart-skeleton-legend">
-                <span><i style="--series: 75, 192, 192"></i>Positive</span>
-                <span><i style="--series: 255, 205, 86"></i>Neutral</span>
-                <span><i style="--series: 255, 99, 132"></i>Negative</span>
-              </div>
-              <div class="bar-skeleton">
-                {% for name in service_names %}
-                <div><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
-                {% endfor %}
-              </div>
-              <div class="bar-skeleton-labels">
-                {% for name in service_names %}
-                <span>{{ name }}</span>
-                {% endfor %}
-              </div>
+            <div class="bar-skeleton" aria-hidden="true">
+              {% for name in service_names %}
+              <div><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><small>{{ name }}</small></div>
+              {% endfor %}
             </div>
           </div>
         {% endcomponent %}
 
         {% component "unfold/components/card.html" with title="Overall Sentiment Distribution" %}
-          <div class="chart-area">
-            <canvas id="osasPieChart" style="width:100%;height:400px;"></canvas>
-            <p class="chart-error loaded-only text-subtle"></p>
-            <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
-              <svg class="skeleton pie-skeleton" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"></circle></svg>
+          <div class="share-chart">
+            <div class="chart-area">
+              <canvas id="osasPieChart" role="img" aria-label="Share of positive, neutral and negative feedback"></canvas>
+              <p class="chart-error loaded-only text-subtle"></p>
+              <svg class="skeleton ring-skeleton" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"></circle></svg>
+              <p class="share-total loaded-only text-subtle text-xs">
+                <strong id="osas-pie-total" class="font-semibold text-2xl text-important tracking-tight"></strong>
+                comments
+              </p>
             </div>
-          </div>
-          <div class="flex flex-wrap gap-3 justify-center mt-4 text-xs">
-            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
-                style="color:#4bc0c0"></i> Positive (<span id="osas-pie-positive-percent" class="loaded-only"></span><span
-                class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
-                style="color:#ffcd56"></i> Neutral (<span id="osas-pie-neutral-percent" class="loaded-only"></span><span
-                class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
-                style="color:#ff6384"></i> Negative (<span id="osas-pie-negative-percent" class="loaded-only"></span><span
-                class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
+            <dl class="share-keys">
+              <div>
+                <dt class="keyed" data-tone="success">Positive</dt>
+                <dd><span id="osas-pie-positive-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
+              </div>
+              <div>
+                <dt class="keyed" data-tone="default">Neutral</dt>
+                <dd><span id="osas-pie-neutral-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
+              </div>
+              <div>
+                <dt class="keyed" data-tone="danger">Negative</dt>
+                <dd><span id="osas-pie-negative-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
+              </div>
+            </dl>
           </div>
         {% endcomponent %}
       </section>
