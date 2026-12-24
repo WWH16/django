@@ -12,49 +12,18 @@
 {% endblock %}
 
 {% block content %}
-    <dialog id="filter-drawer" class="shadow-xs text-default" aria-label="Filter feedback">
-      <form method="dialog" id="filter-form" class="flex flex-col h-full">
-        <div class="flex flex-col gap-4 grow overflow-auto px-3 py-2.5 scrollbar-default">
-          <fieldset>
-            <legend class="font-semibold mb-2 text-important">By year</legend>
-            <div class="filter-options border border-base-200 rounded-default shadow-xs dark:bg-base-900 dark:border-base-700">
-              <label><input type="radio" name="year" value="" checked> All Time</label>
-              {% for year in feedback_years %}
-              <label><input type="radio" name="year" value="{{ year.year }}"> {{ year.year }}</label>
-              {% endfor %}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend class="font-semibold mb-2 text-important">By semester</legend>
-            <div class="filter-options border border-base-200 rounded-default shadow-xs dark:bg-base-900 dark:border-base-700">
-              <label><input type="radio" name="semester" value="" checked> All Semesters</label>
-              {% for semester in semesters %}
-              <label><input type="radio" name="semester" value="{{ semester.term }}"> {{ semester }}</label>
-              {% endfor %}
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="border-t border-base-200 flex flex-col gap-2 px-3 py-2.5 dark:border-base-700">
-          {% component "unfold/components/button.html" with submit=1 value="apply" %}Show counts{% endcomponent %}
-          {% component "unfold/components/button.html" with submit=1 value="reset" variant="default" %}Reset filters{% endcomponent %}
-        </div>
-      </form>
-    </dialog>
-
     <div class="dash">
-      <div class="dash-toolbar">
-        <h2 class="font-semibold text-important text-lg tracking-tight">OSAS Services Sentiment Analysis Dashboard</h2>
-        <p class="flex gap-2 items-center text-subtle">
-          <span class="material-symbols-outlined md-18" aria-hidden="true">schedule</span>
-          {% if last_processed %}
-          <span>Last Update: <strong class="font-medium">{{ last_processed|date:"M j, Y, g:i a" }}</strong></span>
-          {% else %}
-          No processing data available
-          {% endif %}
-        </p>
-        {% component "unfold/components/button.html" with type="button" variant="default" icon="filter_list" extra_attrs='id="filter-btn"' %}Filter{% endcomponent %}
+      <div class="dash-toolbar flex flex-row flex-wrap gap-3 items-center">
+        <div class="flex flex-col">
+          <h2 class="font-semibold text-[15px] text-important">OSAS Services Sentiment Analysis Dashboard</h2>
+          <p class="text-subtle">{% if last_processed %}Last Update: {{ last_processed|date:"M j, Y, g:i a" }}{% else %}No processing data available{% endif %}</p>
+        </div>
+        <div class="toolbar-line bg-base-200 h-px grow dark:bg-base-800"></div>
+        <form id="filter-form" class="flex flex-row gap-3 items-center">
+          <span class="filter-title font-semibold text-important">Filter by</span>
+          {{ year_select }}
+          {{ semester_select }}
+        </form>
       </div>
 
       <section class="dash-row dash-counts" aria-busy="true" data-loads="dashboard">

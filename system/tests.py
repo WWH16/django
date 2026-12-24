@@ -439,6 +439,12 @@ class DashboardApiTests(TestCase):
                 data = self.client.get(reverse("osas_sentiment_dashboard"), params).json()
                 self.assertEqual((data["total"], data["positive"], data["negative"]), counts)
 
+    def test_page_offers_every_year_and_semester(self):
+        page = self.client.get(reverse("admin_osas_services")).content.decode()
+        form = page.split('id="filter-form"')[1].split("</form>")[0]
+        self.assertEqual(re.findall(r'<select name="(\w+)"', form), ["year", "semester"])
+        self.assertEqual(re.findall(r'<option value="(\w*)"', form), ["", "2025", "2024", "", "1", "2"])
+
     def test_bad_filters_get_a_json_error(self):
         for params in ({"year": "abc"}, {"semester": "3"}, {"limit": "50"}):
             with self.subTest(params=params):

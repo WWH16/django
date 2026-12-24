@@ -548,21 +548,8 @@ function applyCurrentFilters() {
   }
 
   function initializeEventHandlers() {
-    const dialog = document.getElementById('filter-drawer');
-    const form = document.getElementById('filter-form');
-
     document.querySelector('.series-keys').addEventListener('click', toggleSeries);
-    document.getElementById('filter-btn').addEventListener('click', () => {
-      dialog.returnValue = '';
-      dialog.showModal();
-    });
-    dialog.addEventListener('click', e => {
-      if (e.target === dialog) dialog.close();
-    });
-    dialog.addEventListener('close', () => {
-      if (dialog.returnValue === 'reset') form.reset();
-      if (dialog.returnValue) applyCurrentFilters();
-    });
+    document.getElementById('filter-form').addEventListener('change', applyCurrentFilters);
   }
 
   document.addEventListener('DOMContentLoaded', function () {

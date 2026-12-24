@@ -14,6 +14,7 @@ from django.utils.timezone import localtime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from django_celery_results.models import TaskResult
+from unfold.widgets import UnfoldAdminSelectWidget
 
 from system.models import Semester, Student, StudentActivityLog, StudentFeedback, log_activity, within_limit
 from warehouse.models import WORDCLOUD_PATH, DimService, FactFeedback
@@ -100,13 +101,18 @@ def admin_osas_services(request):
         status='SUCCESS'
     ).order_by('-date_done').first()
     service_names = DimService.objects.order_by("service_name").values_list("service_name", flat=True).distinct()
+    years = FactFeedback.objects.datetimes("timestamp", "year", order="DESC")
 
     context = {
         **admin.site.each_context(request),
         "title": "OSAS Services Dashboard",
         "osas_wordcloud_url": wc_url,
-        "feedback_years": FactFeedback.objects.datetimes("timestamp", "year", order="DESC"),
-        "semesters": Semester.objects.all(),
+        "year_select": UnfoldAdminSelectWidget(
+            {"aria-label": "Year"}, [("", "All Time"), *((d.year, d.year) for d in years)]
+        ).render("year", ""),
+        "semester_select": UnfoldAdminSelectWidget(
+            {"aria-label": "Semester"}, [("", "All Semesters"), *((s.term, s) for s in Semester.objects.all())]
+        ).render("semester", ""),
         "last_processed": localtime(last_task.date_done) if last_task else None,
         "service_names": [name or "Unknown" for name in service_names],
     }
