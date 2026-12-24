@@ -465,7 +465,7 @@ class ActionItemTests(SimpleTestCase):
             console.log(box.innerHTML);
         """
         html = subprocess.run(["node", "-"], input=page, capture_output=True, check=True, encoding="utf-8").stdout
-        return re.findall(r">(\w+):</strong>\s*(\w+)", html)
+        return re.findall(r">(\w+)</span>\s*<p[^>]*>(\w+)", html)
 
     def test_only_a_good_service_is_praised(self):
         for services, cards in (

@@ -63,7 +63,7 @@
 
       <section class="dash-row dash-counts" aria-busy="true" data-loads="dashboard">
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="total">
+        <div class="count-tile" data-tone="info">
           <h2 class="font-medium">Total Comments</h2>
           <p class="count-value text-important">
             <span id="osas-total-count" class="loaded-only"></span>
@@ -74,7 +74,7 @@
         </div>
         {% endcomponent %}
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="positive">
+        <div class="count-tile" data-tone="success">
           <h2 class="font-medium">Positive Feedback</h2>
           <p class="count-value text-important">
             <span id="osas-positive-count" class="loaded-only"></span>
@@ -88,7 +88,7 @@
         </div>
         {% endcomponent %}
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="neutral">
+        <div class="count-tile" data-tone="default">
           <h2 class="font-medium">Neutral Feedback</h2>
           <p class="count-value text-important">
             <span id="osas-neutral-count" class="loaded-only"></span>
@@ -102,7 +102,7 @@
         </div>
         {% endcomponent %}
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="negative">
+        <div class="count-tile" data-tone="danger">
           <h2 class="font-medium">Negative Feedback</h2>
           <p class="count-value text-important">
             <span id="osas-negative-count" class="loaded-only"></span>
@@ -121,7 +121,7 @@
         {% component "unfold/components/card.html" with title="Sentiment Distribution by OSAS Services" %}
           <div class="chart-area">
             <canvas id="osasBarChart" style="width:100%;height:400px;"></canvas>
-            <p class="chart-error loaded-only text-muted"></p>
+            <p class="chart-error loaded-only text-subtle"></p>
             <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
               <div class="chart-skeleton-legend">
                 <span><i style="--series: 75, 192, 192"></i>Positive</span>
@@ -145,7 +145,7 @@
         {% component "unfold/components/card.html" with title="Overall Sentiment Distribution" %}
           <div class="chart-area">
             <canvas id="osasPieChart" style="width:100%;height:400px;"></canvas>
-            <p class="chart-error loaded-only text-muted"></p>
+            <p class="chart-error loaded-only text-subtle"></p>
             <div class="chart-skeleton text-base-700 dark:text-base-100" aria-hidden="true">
               <svg class="skeleton pie-skeleton" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"></circle></svg>
             </div>
@@ -166,77 +166,46 @@
 
       <section class="dash-row" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
         {% for name in service_names %}
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
-          <p class="text-xs text-muted mb-4">
-            <span class="skeleton-inline" style="width:1.5rem"></span> Positive •
-            <span class="skeleton-inline" style="width:1.5rem"></span> Neutral •
-            <span class="skeleton-inline" style="width:1.5rem"></span> Negative
-          </p>
-          <div class="mt-auto">
-            <span class="skeleton-inline" style="width:5.5rem;margin-left:0.5rem"></span>
-            <span class="skeleton-inline" style="width:5.3rem"></span>
-          </div>
-          <span
-            class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
-        </div>
+        {% include "admin/osas_service_card.html" %}
         {% endfor %}
       </section>
-      <template id="service-card">
-        <div
-          class="bg-white block border border-base-200 flex flex-col grow h-full overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
-          <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
-          <p class="text-xs text-muted mb-4">
-            <span data-field="positive"></span> Positive •
-            <span data-field="neutral"></span> Neutral •
-            <span data-field="negative"></span> Negative
-          </p>
-          <div class="mt-auto">
-            <span
-              class="bg-base-100 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
-              data-field="satisfaction"></span>
-          </div>
-          <span
-            class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
-        </div>
-      </template>
+      <template id="service-card">{% include "admin/osas_service_card.html" %}</template>
 
       <section class="dash-row dash-halves">
         {% component "unfold/components/card.html" with title="Service Improvement Priority" %}
-          <div class="flex flex-col gap-4 grow justify-between" id="service-priority-list" aria-busy="true" data-loads="dashboard" data-skeleton>
+          <ul id="service-priority-list" aria-busy="true" data-loads="dashboard" data-skeleton>
             {% for name in service_names %}
-            <div aria-hidden="true">
-              <h4><span class="skeleton-inline" style="width:9rem"></span><span
-                  class="skeleton-inline" style="width:3.5rem"></span></h4>
-              <div class="skeleton" style="height:8px"></div>
-            </div>
+            <li aria-hidden="true">
+              <h3><span class="skeleton-inline" style="width:9rem"></span></h3>
+              <span class="skeleton-inline" style="width:5rem"></span>
+              <span class="skeleton-inline" style="width:4rem;height:1.5rem"></span>
+              <div class="meter"></div>
+            </li>
             {% endfor %}
-          </div>
+          </ul>
         {% endcomponent %}
 
         {% component "unfold/components/card.html" with title="Action Items & Recommendations" %}
-          <div id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
-            {% for row in "123" %}
-            <div class="p-3 rounded-default action-skeleton" aria-hidden="true">
-              <span class="skeleton-inline" style="width:100%"></span>
-              <span class="skeleton-inline" style="width:100%"></span>
-              <span class="skeleton-inline" style="width:60%"></span>
-            </div>
+          <ul id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
+            {% for row in "12" %}
+            <li aria-hidden="true">
+              <span class="skeleton-inline" style="width:4rem;height:1.5rem"></span>
+              <p><span class="skeleton-inline" style="width:90%"></span></p>
+              <p><span class="skeleton-inline" style="width:70%"></span></p>
+            </li>
             {% endfor %}
-          </div>
+          </ul>
         {% endcomponent %}
       </section>
 
       <section class="dash-row dash-halves">
         {% component "unfold/components/card.html" with title="Recent Feedbacks" %}
-          <ul class="text-font-important-light dark:text-font-important-dark"
-            id="recent-feedback-list" aria-busy="true" data-loads="recent" data-skeleton>
+          <ul id="recent-feedback-list" aria-busy="true" data-loads="recent" data-skeleton>
             {% for row in "12345" %}
             <li aria-hidden="true">
-              <h6><span class="skeleton-inline" style="width:9rem"></span><span
-                  class="skeleton-inline" style="width:6.5rem"></span></h6>
-              <p class="text-xs"><span class="skeleton-inline" style="width:60%"></span></p>
+              <h3><span class="skeleton-inline" style="width:9rem"></span></h3>
+              <span class="skeleton-inline" style="width:4.5rem;height:1.5rem"></span>
+              <p><span class="skeleton-inline" style="width:60%"></span></p>
             </li>
             {% endfor %}
           </ul>
@@ -248,7 +217,7 @@
             <img src="{{ osas_wordcloud_url }}" alt="OSAS Feedback WordCloud" width="800" height="400"
               style="max-width:100%; height:auto; border-radius:8px;">
             {% else %}
-            <p class="text-muted">No WordCloud generated yet.</p>
+            <p class="text-subtle">No WordCloud generated yet.</p>
             {% endif %}
           </div>
         {% endcomponent %}

@@ -9,6 +9,16 @@
   const skeletons = new Map();
   const BUSY_DELAY_MS = 150;
   const COUNTS_ERROR = 'Could not load the counts. Reload the page to try again.';
+  const NO_FEEDBACK = 'No feedback for these filters.';
+  const SENTIMENT_TONES = { positive: 'success', neutral: 'default', negative: 'danger' };
+  // The classes of unfold/helpers/label.html, so the labels look the same as in the admin lists.
+  const LABEL_TONES = {
+    success: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
+    default: 'bg-base-500/8 text-base-700 dark:bg-base-500/20 dark:text-base-200',
+    danger: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400',
+    warning: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-400',
+    info: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'
+  };
 
   function detectDarkMode() {
     return document.documentElement.classList.contains('dark');
@@ -301,16 +311,16 @@ function showDashboardError() {
     document.getElementById(`osas-${name}-percent`).textContent = 'Could not load';
     document.getElementById(`osas-pie-${name}-percent`).textContent = '\u2014';
   });
-  document.getElementById('service-cards').innerHTML = `<p class="col text-muted">${COUNTS_ERROR}</p>`;
+  document.getElementById('service-cards').innerHTML = `<p class="text-subtle">${COUNTS_ERROR}</p>`;
   ['service-priority-list', 'dynamic-action-items'].forEach(id => {
-    document.getElementById(id).innerHTML = `<p class="text-muted">${COUNTS_ERROR}</p>`;
+    document.getElementById(id).innerHTML = `<li class="text-subtle">${COUNTS_ERROR}</li>`;
   });
   updateTotalDescription();
 }
 
 function showRecentError() {
   document.getElementById('recent-feedback-list').innerHTML =
-    '<li class="text-muted">Could not load recent feedback. Reload the page to try again.</li>';
+    '<li class="text-subtle">Could not load recent feedback. Reload the page to try again.</li>';
 }
 
 function applyCurrentFilters() {
@@ -329,12 +339,8 @@ function applyCurrentFilters() {
     return String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   }
 
-  function sentimentClass(label) {
-    const l = (label || '').toLowerCase();
-    if (l === 'positive') return 'text-success';
-    if (l === 'neutral') return 'text-warning';
-    if (l === 'negative') return 'text-danger';
-    return 'text-muted';
+  function label(text, tone) {
+    return `<span class="inline-block font-semibold rounded-default text-[11px] uppercase whitespace-nowrap h-6 leading-6 px-2 ${LABEL_TONES[tone]}">${escapeHtml(text)}</span>`;
   }
 
   function renderRecentFeedback(items) {
@@ -342,16 +348,15 @@ function applyCurrentFilters() {
     if (!list) return;
 
     if (!items || !items.length) {
-      list.innerHTML = `<li class="text-muted">No recent feedback.</li>`;
+      list.innerHTML = `<li class="text-subtle">No recent feedback.</li>`;
       return;
     }
 
     list.innerHTML = items.map(it => `
       <li>
-        <h6>${escapeHtml(it.service || 'Unknown Service')}
-          <span class="text-xs ${sentimentClass(it.sentiment)}">${escapeHtml(it.sentiment || 'Unknown')} Sentiment</span>
-        </h6>
-        <p class="text-xs text-muted">"${escapeHtml(it.comments)}"</p>
+        <h3>${escapeHtml(it.service || 'Unknown Service')}</h3>
+        ${label(it.sentiment || 'Unknown', SENTIMENT_TONES[it.sentiment?.toLowerCase()] || 'default')}
+        <p>"${escapeHtml(it.comments)}"</p>
       </li>`).join('');
   }
 
@@ -377,33 +382,36 @@ function applyCurrentFilters() {
     }).filter(s => s.total > 0);
 
     if (!services.length) {
-      target.innerHTML = createRecommendationCard('info', 'Info',
-        'Add feedback to generate personalized recommendations for service improvements.',
-        '#6c757d');
+      target.innerHTML = createRecommendationCard({
+        label: 'Info',
+        tone: 'info',
+        message: 'Add feedback to generate personalized recommendations for service improvements.'
+      });
       return;
     }
 
     const recommendations = generateOSASRecommendations(services);
 
     if (!recommendations.length) {
-      target.innerHTML = createRecommendationCard('excellent', 'Excellent',
-        'All OSAS services are performing within acceptable ranges. Continue maintaining current service quality standards.',
-        '#4bc0c0');
+      target.innerHTML = createRecommendationCard({
+        label: 'Excellent',
+        tone: 'success',
+        message: 'All OSAS services are performing within acceptable ranges.',
+        advice: 'Continue maintaining current service quality standards.'
+      });
       return;
     }
 
-    target.innerHTML = recommendations.map(rec =>
-      createRecommendationCard(rec.type, rec.label, rec.message, rec.color)).join('');
+    target.innerHTML = recommendations.map(createRecommendationCard).join('');
   }
 
-  function createRecommendationCard(type, label, message, color) {
+  function createRecommendationCard(rec) {
     return `
-      <div class="p-3 rounded-default border-start"
-           style="border-left: 8px solid ${color}; background: color-mix(in srgb, ${color} 8%, transparent);">
-        <strong style="color: ${color};">${label}:</strong>
-        ${escapeHtml(message)}
-      </div>
-    `;
+      <li>
+        ${label(rec.label, rec.tone)}
+        <p class="text-important">${escapeHtml(rec.message)}</p>
+        ${rec.advice ? `<p class="text-subtle">${escapeHtml(rec.advice)}</p>` : ''}
+      </li>`;
   }
 
   function generateOSASRecommendations(services) {
@@ -422,44 +430,44 @@ function applyCurrentFilters() {
     const mostNegative = byNegativeDesc.find(s => s.total >= config.urgent.minSample);
     if (mostNegative && mostNegative.pctNeg >= config.urgent.negativeThreshold) {
       recommendations.push({
-        type: 'urgent',
         priority: 1,
         label: 'Urgent',
-        message: `${mostNegative.name} needs immediate attention, receiving ${mostNegative.pctNeg}% negative feedback. Address concerns as soon as possible to improve service quality.`,
-        color: '#ff6384'
+        tone: 'danger',
+        message: `${mostNegative.name} needs immediate attention, receiving ${mostNegative.pctNeg}% negative feedback.`,
+        advice: 'Address concerns as soon as possible to improve service quality.'
       });
     }
 
     const mostNeutral = byNeutralDesc.find(s => s.total >= config.review.minSample);
     if (mostNeutral && mostNeutral.pctNeu >= config.review.neutralThreshold && !recommendations.find(r => r.message.includes(mostNeutral.name))) {
       recommendations.push({
-        type: 'review',
         priority: 2,
         label: 'Review',
-        message: `${mostNeutral.name} has ${mostNeutral.pctNeu}% neutral feedback. Focus on converting these average experiences into positive outcomes through targeted improvements and engagement.`,
-        color: '#ffcd56'
+        tone: 'warning',
+        message: `${mostNeutral.name} has ${mostNeutral.pctNeu}% neutral feedback.`,
+        advice: 'Focus on converting these average experiences into positive outcomes through targeted improvements and engagement.'
       });
     }
 
     const mostPositive = byPositiveDesc.find(s => s.total >= config.maintain.minSample && s.pctNeg < config.urgent.negativeThreshold);
     if (mostPositive && mostPositive.sat >= config.maintain.positiveThreshold) {
       recommendations.push({
-        type: 'maintain',
         priority: 3,
         label: 'Maintain',
-        message: `${mostPositive.name} is showing excellent performance with ${mostPositive.sat}% Positive Sentiments. Maintain current practices and recognize this achievement to sustain success.`,
-        color: '#4bc0c0'
+        tone: 'success',
+        message: `${mostPositive.name} is showing excellent performance with ${mostPositive.sat}% Positive Sentiments.`,
+        advice: 'Maintain current practices and recognize this achievement to sustain success.'
       });
     }
 
     const totalFeedback = services.reduce((sum, s) => sum + s.total, 0);
     if (totalFeedback < config.engagement.totalFeedbackMin) {
       recommendations.push({
-        type: 'engagement',
         priority: 4,
         label: 'Engagement',
-        message: `Limited feedback participation detected (${totalFeedback} total responses). Consider implementing strategies to increase student engagement and feedback collection across all services.`,
-        color: '#8b5cf6'
+        tone: 'info',
+        message: `Limited feedback participation detected (${totalFeedback} total responses).`,
+        advice: 'Consider implementing strategies to increase student engagement and feedback collection across all services.'
       });
     }
 
@@ -505,25 +513,21 @@ function applyCurrentFilters() {
       const sorted = [...(data.services || [])]
         .sort((a, b) => (Number(b.percent_negative || 0)) - (Number(a.percent_negative || 0)));
 
-      priorityContainer.innerHTML = '';
-      sorted.forEach(svc => {
+      priorityContainer.innerHTML = sorted.map(svc => {
         const pctNeg = Number(svc.percent_negative || 0);
-        const barClass = pctNeg >= 20 ? 'bg-danger'
-          : pctNeg >= 10 ? 'bg-warning'
-            : pctNeg >= 5 ? 'bg-primary'
-              : 'bg-success';
-        const priority = pctNeg >= 20 ? 'Urgent'
-          : pctNeg >= 10 ? 'Medium'
-            : pctNeg >= 5 ? 'Low'
-              : 'Excellent';
+        const [priority, tone] = pctNeg >= 20 ? ['Urgent', 'danger']
+          : pctNeg >= 10 ? ['Medium', 'warning']
+            : pctNeg >= 5 ? ['Low', 'info']
+              : ['Excellent', 'success'];
 
-        priorityContainer.insertAdjacentHTML('beforeend', `
-          <div>
-            <h4>${escapeHtml(svc.name)} <span class="text-muted">${priority}</span></h4>
-            <div class="progress"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
-          </div>
-        `);
-      });
+        return `
+          <li data-tone="${tone}">
+            <h3>${escapeHtml(svc.name)}</h3>
+            <span class="text-subtle text-xs">${pctNeg}% negative</span>
+            ${label(priority, tone)}
+            <div class="meter"><i style="width:${pctNeg}%"></i></div>
+          </li>`;
+      }).join('') || `<li class="text-subtle">${NO_FEEDBACK}</li>`;
     }
 
     renderServiceCards(data.services || []);
@@ -537,15 +541,17 @@ function applyCurrentFilters() {
       const card = template.content.cloneNode(true);
       const field = name => card.querySelector(`[data-field="${name}"]`);
       field('name').textContent = svc.name;
-      field('positive').textContent = svc.positive.toLocaleString();
-      field('neutral').textContent = svc.neutral.toLocaleString();
-      field('negative').textContent = svc.negative.toLocaleString();
-      field('satisfaction').textContent = `${svc.satisfaction}% Positive Sentiments`;
+      field('satisfaction').textContent = `${svc.satisfaction}%`;
+      const segments = card.querySelectorAll('.share-bar > i');
+      ['positive', 'neutral', 'negative'].forEach((name, i) => {
+        field(name).textContent = svc[name].toLocaleString();
+        segments[i].style.flexGrow = svc[name];
+      });
       return card;
     });
     const container = document.getElementById('service-cards');
     container.replaceChildren(...cards);
-    if (!cards.length) container.innerHTML = '<p class="col text-muted">No feedback for these filters.</p>';
+    if (!cards.length) container.innerHTML = `<p class="text-subtle">${NO_FEEDBACK}</p>`;
   }
 
   function watchWordcloud() {
@@ -554,7 +560,7 @@ function applyCurrentFilters() {
     const image = container.querySelector('img');
     const loaded = () => container.removeAttribute('aria-busy');
     const failed = () => {
-      container.innerHTML = '<p class="text-muted">The WordCloud could not load. Reload the page to try again.</p>';
+      container.innerHTML = '<p class="text-subtle">The WordCloud could not load. Reload the page to try again.</p>';
       loaded();
     };
     if (image.complete) {
