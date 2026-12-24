@@ -310,7 +310,7 @@ function showDashboardError() {
 
 function showRecentError() {
   document.getElementById('recent-feedback-list').innerHTML =
-    '<li class="list-group-item text-muted">Could not load recent feedback. Reload the page to try again.</li>';
+    '<li class="text-muted">Could not load recent feedback. Reload the page to try again.</li>';
 }
 
 function applyCurrentFilters() {
@@ -342,19 +342,16 @@ function applyCurrentFilters() {
     if (!list) return;
 
     if (!items || !items.length) {
-      list.innerHTML = `<li class="list-group-item text-muted">No recent feedback.</li>`;
+      list.innerHTML = `<li class="text-muted">No recent feedback.</li>`;
       return;
     }
 
     list.innerHTML = items.map(it => `
-      <li class="list-group-item">
-        <div class="row align-items-center">
-          <div class="col me-2">
-            <h6 class="mb-0"><strong>${escapeHtml(it.service || 'Unknown Service')}</strong></h6>
-            <span class="text-xs ${sentimentClass(it.sentiment)}">${escapeHtml(it.sentiment || 'Unknown')} Sentiment</span>
-            <p class="text-xs text-muted mb-0">"${escapeHtml(it.comments)}"</p>
-          </div>
-        </div>
+      <li>
+        <h6>${escapeHtml(it.service || 'Unknown Service')}
+          <span class="text-xs ${sentimentClass(it.sentiment)}">${escapeHtml(it.sentiment || 'Unknown')} Sentiment</span>
+        </h6>
+        <p class="text-xs text-muted">"${escapeHtml(it.comments)}"</p>
       </li>`).join('');
   }
 
@@ -521,8 +518,10 @@ function applyCurrentFilters() {
               : 'Excellent';
 
         priorityContainer.insertAdjacentHTML('beforeend', `
-          <h4 class="small fw-bold">${escapeHtml(svc.name)}<span class="float-end">${priority}</span></h4>
-          <div class="progress mb-4"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
+          <div>
+            <h4>${escapeHtml(svc.name)} <span class="text-muted">${priority}</span></h4>
+            <div class="progress"><div class="progress-bar ${barClass}" style="width:${pctNeg}%"></div></div>
+          </div>
         `);
       });
     }
