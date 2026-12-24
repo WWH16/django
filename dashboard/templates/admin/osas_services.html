@@ -61,7 +61,7 @@
         {% component "unfold/components/card.html" %}
         <div class="count-tile" data-tone="info">
           <h2 class="font-medium">Total Comments</h2>
-          <p class="count-value text-important">
+          <p class="count-value">
             <span id="osas-total-count" class="loaded-only"></span>
             <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
           </p>
@@ -72,7 +72,7 @@
         {% component "unfold/components/card.html" %}
         <div class="count-tile" data-tone="success">
           <h2 class="font-medium">Positive Feedback</h2>
-          <p class="count-value text-important">
+          <p class="count-value">
             <span id="osas-positive-count" class="loaded-only"></span>
             <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
           </p>
@@ -84,9 +84,9 @@
         </div>
         {% endcomponent %}
         {% component "unfold/components/card.html" %}
-        <div class="count-tile" data-tone="default">
+        <div class="count-tile" data-tone="warning">
           <h2 class="font-medium">Neutral Feedback</h2>
-          <p class="count-value text-important">
+          <p class="count-value">
             <span id="osas-neutral-count" class="loaded-only"></span>
             <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
           </p>
@@ -100,7 +100,7 @@
         {% component "unfold/components/card.html" %}
         <div class="count-tile" data-tone="danger">
           <h2 class="font-medium">Negative Feedback</h2>
-          <p class="count-value text-important">
+          <p class="count-value">
             <span id="osas-negative-count" class="loaded-only"></span>
             <span class="skeleton-inline" aria-hidden="true" style="width:5rem;height:1.25rem"></span>
           </p>
@@ -117,7 +117,7 @@
         {% component "unfold/components/card.html" with title="Sentiment Distribution by OSAS Services" %}
           <div class="series-keys">
             <button type="button" class="keyed" data-tone="success" aria-pressed="true">Positive</button>
-            <button type="button" class="keyed" data-tone="default" aria-pressed="true">Neutral</button>
+            <button type="button" class="keyed" data-tone="warning" aria-pressed="true">Neutral</button>
             <button type="button" class="keyed" data-tone="danger" aria-pressed="true">Negative</button>
           </div>
           <div class="chart-area">
@@ -148,7 +148,7 @@
                 <dd><span id="osas-pie-positive-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
               </div>
               <div>
-                <dt class="keyed" data-tone="default">Neutral</dt>
+                <dt class="keyed" data-tone="warning">Neutral</dt>
                 <dd><span id="osas-pie-neutral-percent" class="loaded-only"></span><span class="skeleton-inline" aria-hidden="true" style="width:2rem"></span></dd>
               </div>
               <div>

@@ -10,7 +10,7 @@
   const BUSY_DELAY_MS = 150;
   const COUNTS_ERROR = 'Could not load the counts. Reload the page to try again.';
   const NO_FEEDBACK = 'No feedback for these filters.';
-  const SENTIMENT_TONES = { positive: 'success', neutral: 'default', negative: 'danger' };
+  const SENTIMENT_TONES = { positive: 'success', neutral: 'warning', negative: 'danger' };
   // The classes of unfold/helpers/label.html, so the labels look the same as in the admin lists.
   const LABEL_TONES = {
     success: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400',
@@ -24,12 +24,24 @@
     return document.documentElement.classList.contains('dark');
   }
 
+  // Light falls from the top of each bar.
+  function glassBar(color) {
+    return ({ chart: { ctx, chartArea, scales }, raw }) => {
+      if (!chartArea) return;
+      const light = ctx.createLinearGradient(0, scales.y.getPixelForValue(raw), 0, chartArea.bottom);
+      light.addColorStop(0, `${color}99`);
+      light.addColorStop(1, `${color}26`);
+      return light;
+    };
+  }
+
   function getChartColors() {
     const style = getComputedStyle(document.documentElement);
     const color = name => style.getPropertyValue(name).trim();
 
     return {
-      series: ['--positive', '--neutral', '--negative'].map(color),
+      edges: ['--positive', '--neutral', '--negative'].map(color),
+      glass: ['--positive-glass', '--neutral-glass', '--negative-glass'].map(color),
       text: color('--text-color'),
       line: color('--line-color'),
       card: color('--card-color')
@@ -99,9 +111,11 @@ function renderCharts(data) {
           labels: ['Positive', 'Neutral', 'Negative'],
           datasets: [{
             data: pieData,
-            backgroundColor: colors.series,
-            borderColor: colors.card,
-            borderWidth: 2
+            backgroundColor: colors.glass.map(color => `${color}59`),
+            borderColor: colors.edges,
+            borderWidth: 1,
+            borderRadius: 4,
+            spacing: pieData.filter(Boolean).length > 1 ? 4 : 0
           }]
         },
         options: {
@@ -137,7 +151,9 @@ function renderCharts(data) {
             label: key.textContent,
             data: data.services.map(s => Number(s[key.textContent.toLowerCase()] || 0)),
             hidden: key.getAttribute('aria-pressed') === 'false',
-            backgroundColor: colors.series[i],
+            backgroundColor: glassBar(colors.glass[i]),
+            borderColor: colors.edges[i],
+            borderWidth: 1,
             borderRadius: 4,
             // Keeps the three bars of a service together when there is room to spare.
             categoryPercentage: ({ chart }) => Math.min(0.75, 165 * serviceLabels.length / chart.width),
@@ -178,6 +194,8 @@ function renderCharts(data) {
               grid: { display: false },
               ticks: {
                 autoSkip: false,
+                // On a phone, two-line names fit side by side, so keep them level.
+                maxRotation: ({ chart }) => chart.width < 480 && chart.width >= 65 * serviceLabels.length ? 0 : 50,
                 color: colors.text,
                 font: ({ chart }) => ({ size: chart.width < 480 ? 11 : 12 }),
                 callback(value) {
