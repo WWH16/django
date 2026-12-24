@@ -102,7 +102,7 @@
         {% endcomponent %}
 
         {% component "unfold/components/card.html" with title="Action Items & Recommendations" %}
-          <ul id="dynamic-action-items" aria-busy="true" data-loads="dashboard" data-skeleton>
+          <ul id="dynamic-action-items" class="table-rows -m-6" aria-busy="true" data-loads="dashboard" data-skeleton>
             {% for row in "12" %}
             <li aria-hidden="true">
               <span class="skeleton-inline" style="width:4rem;height:1.5rem"></span>
@@ -116,15 +116,18 @@
 
       <section class="dash-row dash-halves">
         {% component "unfold/components/card.html" with title="Recent Feedbacks" %}
-          <ul id="recent-feedback-list" aria-busy="true" data-loads="recent" data-skeleton>
-            {% for row in "12345" %}
-            <li aria-hidden="true">
-              <h3><span class="skeleton-inline" style="width:9rem"></span></h3>
-              <span class="skeleton-inline" style="width:4.5rem;height:1.5rem"></span>
-              <p><span class="skeleton-inline" style="width:60%"></span></p>
-            </li>
-            {% endfor %}
-          </ul>
+          <div class="-m-6">
+            <div class="table-head bg-base-50 font-semibold text-important dark:bg-white/[.02]" aria-hidden="true"><span>Service</span><span>Comment</span><span>Sentiment</span></div>
+            <ul id="recent-feedback-list" class="table-rows" aria-busy="true" data-loads="recent" data-skeleton>
+              {% for row in "12345" %}
+              <li aria-hidden="true">
+                <h3><span class="skeleton-inline" style="width:6rem"></span></h3>
+                <p><span class="skeleton-inline" style="width:80%"></span></p>
+                <span class="skeleton-inline" style="width:4.5rem;height:1.5rem"></span>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
         {% endcomponent %}
 
         {% component "unfold/components/card.html" with title="Word Cloud" %}

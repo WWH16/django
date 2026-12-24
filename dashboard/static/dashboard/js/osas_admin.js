@@ -319,8 +319,8 @@ function applyCurrentFilters() {
     list.innerHTML = items.map(it => `
       <li>
         <h3>${escapeHtml(it.service || 'Unknown Service')}</h3>
-        ${label(it.sentiment || 'Unknown', SENTIMENT_TONES[it.sentiment?.toLowerCase()] || 'default')}
         <p>"${escapeHtml(it.comments)}"</p>
+        ${label(it.sentiment || 'Unknown', SENTIMENT_TONES[it.sentiment?.toLowerCase()] || 'default')}
       </li>`).join('');
   }
 

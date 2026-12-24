@@ -439,14 +439,28 @@
   justify-self: end;
 }
 
-#dynamic-action-items li,
-#recent-feedback-list li {
+/* Rows from edge to edge of the card, like Unfold's tables. */
+.table-rows > li,
+.table-head {
   display: grid;
-  align-items: start;
   gap: 0.25rem 1rem;
-  padding: 1rem 0;
+  padding: 0.75rem 1.5rem;
   border-bottom: 1px solid var(--line-color);
   overflow-wrap: anywhere;
+}
+
+.table-rows > li:last-child {
+  border-bottom: 0;
+}
+
+.table-head {
+  display: none;
+  padding-block: 0.5rem;
+}
+
+#dynamic-action-items li {
+  align-items: start;
+  padding-block: 1rem;
 }
 
 #dynamic-action-items li > span {
@@ -461,27 +475,20 @@
 #recent-feedback-list li {
   grid-template-columns: 1fr auto;
   align-items: center;
-  row-gap: 0.125rem;
-  padding: 0.75rem 0;
-}
-
-#dynamic-action-items li:first-child,
-#recent-feedback-list li:first-child {
-  padding-top: 0;
-}
-
-#dynamic-action-items li:last-child,
-#recent-feedback-list li:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
 }
 
 #recent-feedback-list p {
   display: -webkit-box;
+  grid-row: 2;
   grid-column: 1 / -1;
+  min-height: 2.5rem;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+#recent-feedback-list li > :last-child {
+  justify-self: end;
 }
 
 @container (min-width: 35rem) {
@@ -489,7 +496,8 @@
     grid-template-columns: 6rem 1fr;
   }
 
-  #dynamic-action-items[aria-busy="true"] p {
+  /* Here only the last sentence wraps. */
+  #dynamic-action-items[aria-busy="true"] :is(li:first-child p, p:first-of-type) {
     min-height: 0;
   }
 
@@ -499,5 +507,27 @@
 
   #dynamic-action-items span + p {
     padding-top: 0.125rem;
+  }
+
+  .table-head,
+  #recent-feedback-list li:has(p) {
+    display: grid;
+    grid-template-columns: 8rem 1fr 5.5rem;
+  }
+
+  .table-head > :last-child {
+    text-align: right;
+  }
+
+  /* Two lines of comment fit, so rows do not grow when they load. */
+  #recent-feedback-list li {
+    min-height: 3.5rem;
+    padding-block: 0.375rem;
+  }
+
+  #recent-feedback-list p {
+    grid-row: 1;
+    grid-column: 2;
+    min-height: 0;
   }
 }
