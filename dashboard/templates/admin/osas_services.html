@@ -14,8 +14,6 @@
 {% endblock %}
 
 {% block content %}
-<div class="osas-wrap">
-  <div class="osas-container">
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
       <h3 class="mb-0 text-font-important-light dark:text-font-important-dark">
         OSAS Services Sentiment Analysis Dashboard
@@ -75,7 +73,7 @@
     </dialog>
 
     <div class="row" aria-busy="true" data-loads="dashboard">
-      <div class="col-md-6 col-xl-3 mb-4">
+      <div class="col-md-6 col-xl-3 mb-6">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <div class="flex items-center justify-between mb-2">
@@ -87,7 +85,7 @@
           </div>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
-            <div class="font-bold text-success text-xl mb-0" style="color: #4bc0c0;">
+            <div class="font-semibold text-success text-2xl mb-0" style="color: #4bc0c0;">
               <span id="osas-positive-count" class="loaded-only"></span>
               <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
@@ -98,7 +96,7 @@
           </div>
         </div>
       </div>
-      <div class="col-md-6 col-xl-3 mb-4">
+      <div class="col-md-6 col-xl-3 mb-6">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <div class="flex items-center justify-between mb-2">
@@ -111,7 +109,7 @@
           </div>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
-            <div class="font-bold text-warning text-xl mb-0" style="color: #ffcd56;">
+            <div class="font-semibold text-warning text-2xl mb-0" style="color: #ffcd56;">
               <span id="osas-neutral-count" class="loaded-only"></span>
               <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
@@ -122,7 +120,7 @@
           </div>
         </div>
       </div>
-      <div class="col-md-6 col-xl-3 mb-4">
+      <div class="col-md-6 col-xl-3 mb-6">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <div class="flex items-center justify-between mb-2">
@@ -135,7 +133,7 @@
           </div>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
-            <div class="font-bold text-danger text-xl mb-0" style="color: #ff6384;">
+            <div class="font-semibold text-danger text-2xl mb-0" style="color: #ff6384;">
               <span id="osas-negative-count" class="loaded-only"></span>
               <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
@@ -147,7 +145,7 @@
         </div>
       </div>
 
-      <div class="col-md-6 col-xl-3 mb-4">
+      <div class="col-md-6 col-xl-3 mb-6">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <div class="flex items-center justify-between mb-2">
@@ -160,7 +158,7 @@
           </div>
           <hr class="border-base-200 dark:border-base-800 mb-3 mt-0" />
           <div>
-            <div class="font-bold text-primary text-xl mb-0" style="color: #78b4ff;">
+            <div class="font-semibold text-primary text-2xl mb-0" style="color: #78b4ff;">
               <span id="osas-total-count" class="loaded-only"></span>
               <span class="skeleton-inline" aria-hidden="true" style="width:3rem;height:1rem"></span>
             </div>
@@ -171,14 +169,14 @@
     </div>
 
     <div class="row">
-      <div class="col-lg-7 col-xl-8">
+      <div class="col-lg-7 col-xl-8 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-4 mb-4 dark:bg-base-900 dark:border-base-800"
+          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
           aria-busy="true" data-loads="dashboard">
           <div class="d-flex align-items-center justify-content-between mb-3">
-            <h6 class="font-semibold mb-0 text-font-important-light dark:text-font-important-dark">
+            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
               Sentiment Distribution by OSAS Services
-            </h6>
+            </h2>
           </div>
           <div class="chart-area">
             <canvas id="osasBarChart" style="width:100%;height:400px;"></canvas>
@@ -203,14 +201,14 @@
           </div>
         </div>
       </div>
-      <div class="col-lg-5 col-xl-4">
+      <div class="col-lg-5 col-xl-4 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-4 mb-4 dark:bg-base-900 dark:border-base-800"
+          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800"
           aria-busy="true" data-loads="dashboard">
           <div class="d-flex align-items-center justify-content-between mb-3">
-            <h6 class="font-semibold mb-0 text-font-important-light dark:text-font-important-dark">
+            <h2 class="font-semibold text-[15px] text-font-important-light dark:text-font-important-dark">
               Overall Sentiment Distribution
-            </h6>
+            </h2>
           </div>
           <div class="chart-area">
             <canvas id="osasPieChart" style="width:100%;height:400px;"></canvas>
@@ -225,13 +223,13 @@
             </div>
           </div>
           <div class="text-center small mt-1">
-            <span class="me-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#4bc0c0"></i> Positive (<span id="osas-pie-positive-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="me-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#ffcd56"></i> Neutral (<span id="osas-pie-neutral-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
-            <span class="me-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
+            <span class="mr-1 whitespace-nowrap text-font-important-light dark:text-font-important-dark"><i class="fas fa-circle"
                 style="color:#ff6384"></i> Negative (<span id="osas-pie-negative-percent" class="loaded-only"></span><span
                 class="skeleton-inline" aria-hidden="true" style="width:1.0625rem"></span>%)</span>
           </div>
@@ -240,9 +238,9 @@
     </div>
 
     <div class="row">
-      <div class="col-lg-6 mb-4">
+      <div class="col-lg-6 mb-6">
         <div
-          class="bg-white border border-base-200 rounded-default shadow-xs p-4 dark:bg-base-900 dark:border-base-800">
+          class="bg-white border border-base-200 rounded-default shadow-xs p-6 h-full dark:bg-base-900 dark:border-base-800">
           <div class="d-flex align-items-center justify-content-between mb-3">
 
           </div>
@@ -257,10 +255,10 @@
         </div>
       </div>
 
-      <div class="col-lg-6 mb-4">
+      <div class="col-lg-6">
         <div class="row" id="service-cards" aria-busy="true" data-loads="dashboard" data-skeleton>
           {% for name in service_names %}
-          <div class="col-md-6 mb-4" aria-hidden="true">
+          <div class="col-md-6 mb-6" aria-hidden="true">
             <div
               class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
               <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">{{ name }}</h2>
@@ -274,13 +272,13 @@
                 <span class="skeleton-inline" style="width:5.3rem"></span>
               </div>
               <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">support_agent</span>
+                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
             </div>
           </div>
           {% endfor %}
         </div>
         <template id="service-card">
-          <div class="col-md-6 mb-4">
+          <div class="col-md-6 mb-6">
             <div
               class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
               <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark" data-field="name"></h2>
@@ -291,11 +289,11 @@
               </p>
               <div class="mt-2">
                 <span
-                  class="bg-gray-200 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
+                  class="bg-base-100 dark:bg-base-800 text-font-important-light dark:text-font-important-dark px-2 py-1 rounded font-semibold"
                   data-field="satisfaction"></span>
               </div>
               <span
-                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-3xl">support_agent</span>
+                class="material-symbols-outlined absolute right-6 top-6 text-font-important-light dark:text-font-important-dark text-2xl">support_agent</span>
             </div>
           </div>
         </template>
@@ -303,7 +301,7 @@
     </div>
 
     <div class="row">
-      <div class="col-lg-6 mb-4">
+      <div class="col-lg-6 mb-6">
         <div
           class="bg-white block border border-base-200 flex flex-col grow overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
@@ -330,9 +328,9 @@
         </div>
       </div>
 
-      <div class="col-lg-6 mb-4">
+      <div class="col-lg-6 mb-6">
         <div
-          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-4">
+          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-6">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
             Service Improvement Priority
           </h2>
@@ -347,7 +345,7 @@
         </div>
 
         <div
-          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-4 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-4">
+          class="bg-white block border border-base-200 flex flex-col overflow-hidden p-6 relative rounded-default shadow-xs dark:bg-base-900 dark:border-base-800 mb-6">
           <h2 class="font-semibold mb-2 text-[15px] text-font-important-light dark:text-font-important-dark">
             Action Items & Recommendations
           </h2>
@@ -364,6 +362,4 @@
         </div>
       </div>
     </div>
-  </div>
-</div>
 {% endblock %}
